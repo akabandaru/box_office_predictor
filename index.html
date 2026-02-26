@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Box Office Performance Prediction - ML Project Proposal</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Merriweather", Georgia, serif;
+        font-size: 19px;
+        line-height: 1.9;
+        color: #222;
+        background: #fff;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 3rem 2rem 4rem;
+      }
+      .title-block {
+        text-align: center;
+        margin-bottom: 2.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid #ccc;
+      }
+      .title-block h1 {
+        font-size: 1.8rem;
+        margin-bottom: 0.4rem;
+        line-height: 1.35;
+      }
+      .title-block p {
+        font-size: 0.95rem;
+        color: #666;
+      }
+      h2 {
+        font-size: 1.35rem;
+        margin: 2.5rem 0 0.8rem;
+      }
+      h3 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin: 1.5rem 0 0.5rem;
+      }
+      p {
+        margin-bottom: 0.9rem;
+        text-align: justify;
+      }
+      a {
+        color: #1a5fb4;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .tools {
+        font-size: 0.85rem;
+        color: #555;
+        font-style: italic;
+        margin-bottom: 0.9rem;
+      }
+      .references ol {
+        padding-left: 1.5rem;
+      }
+      .references li {
+        font-size: 0.9rem;
+        margin-bottom: 0.6rem;
+        line-height: 1.7;
+      }
+      .placeholder {
+        color: #999;
+        font-style: italic;
+        margin: 0.5rem 0 1rem;
+      }
+      @media print {
+        body {
+          padding: 1rem;
+          font-size: 12pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title-block">
+      <h1>Predicting Box Office Performance with Machine Learning</h1>
+      <p>Machine Learning Project Proposal - the team</p>
+      <p>
+        Members: Nithyaa Bala, Akanksh Bandaru, Advait Sepuri, Aryamann Sheoran,
+        Mengping Zhang
+      </p>
+      <a href="https://youtu.be/CFsefVV0Rzo" target="_blank">Proposal video</a>
+    </div>
+
+    <h2>Introduction</h2>
+    <p>
+      Box office revenue prediction has been widely studied using features such
+      as budget, genre, cast, and release timing. Prior research shows that
+      critic reviews, production budgets, and star actors significantly
+      influence financial performance [1]. Both statistical models and neural
+      networks have been used for pre-release forecasting which sometimes frame
+      revenue prediction as a classification task. [2]. Recent work has also
+      shown that social media signals like the number of tweets and online
+      engagement can have a big impact on improving prediction accuracy [3].
+    </p>
+    <p>
+      In this project, we combine movie metadata with social media indicators to
+      predict box office revenue. We use the TMDB 5000 Movie Dataset (Kaggle)
+      which includes features like budget, genres, cast, popularity, and
+      revenue. We augment this with external signals from Google Trends (search
+      interest), Twitter (twee volume and sentiment), Youtube (trailer views and
+      engagement), and Box Office Mojo (historical validation).
+    </p>
+    <p>
+      The final dataset will include numerical metadata features, engagement
+      metrics, cast/crew data, calendar features, and sentiment-based features.
+      This will allow us to evaluate how pre-release attention and public
+      opinion influence box office revenue.
+    </p>
+    <p>
+      TMDB Dataset Link:
+      <a href="https://www.kaggle.com/tmdb/tmdb-movie-metadata"
+        >https://www.kaggle.com/tmdb/tmdb-movie-metadata</a
+      ><br />IMDB Data Files:
+      <a href="https://datasets.imdbws.com/">https://datasets.imdbws.com/</a>
+    </p>
+
+    <h2>Problem Definition</h2>
+    <h3>Problem</h3>
+    <p>
+      Predicting box office revenue before a movie is released is difficult
+      because revenues are highly uneven and most models do not use real time
+      audience engagement signals.
+    </p>
+
+    <h3>Motivation</h3>
+    <p>
+      Studios and distributors often face a lot of financial uncertainty when
+      figuring out marketing budgets and scheduling releases. With this type of
+      pre release prediction, we can improve budget planning, market allocation,
+      and risk management.
+    </p>
+    <p>
+      Traditional models often rely on static metadata but the modern audience
+      is usually influenced by online engagement and social media sentiment.
+    </p>
+
+    <h2>Methods</h2>
+    <h3>Data Preprocessing Methods</h3>
+
+    <p><strong>Text Preprocessing (NLP on Tweets/Reviews)</strong></p>
+    <p>
+      Prior to modeling, social media text must be cleaned and converted into
+      numerical features. This includes removing URLs, lowercasing, etc. The
+      cleaned text can be converted into features with sentiment scores.
+    </p>
+    <p class="tools">
+      Tools: re (regex), vaderSentiment, TextBlob, nltk,
+      sklearn.feature_extraction.text
+    </p>
+
+    <p><strong>Dimensionality Reduction</strong></p>
+    <p>
+      Text features can have a large number of dimensions, which increases the
+      risk of overfitting and even the time spent training. Reducing
+      dimensionality reduces feature space and preserves the most important
+      features. This reduces noisy and redundant features overall.
+    </p>
+    <p class="tools">
+      Tools: sklearn.decomposition.PCA, sklearn.decomposition.TruncatedSVD
+    </p>
+
+    <p><strong>Feature Scaling</strong></p>
+    <p>
+      Since we can have different features that naturally vary drastically (e.g.
+      revenue can be much larger than sentiment), we need to scale appropriately
+      to ensure features contribute proportionally to the model when training.
+    </p>
+    <p class="tools">
+      Tools: StandardScaler, MinMaxScaler (0,1 normalization),
+      sklearn.preprocessing
+    </p>
+
+    <h3>ML Algorithms</h3>
+
+    <p><strong>Random Forest (Supervised)</strong></p>
+    <p>
+      Random Forest builds numerous decision trees and averages or finds the
+      majority votes of predictions to reduce variance. It can be a suitable
+      method for predicting box office results since there can be complex
+      nonlinear relationships processed without too much feature engineering.
+    </p>
+    <p class="tools">Tools: sklearn.ensemble.RandomForestRegressor</p>
+
+    <p><strong>XGBoost (Supervised)</strong></p>
+    <p>
+      XGBoost builds trees in order and new trees correct errors made by
+      previous trees. It can be optimal for tabular prediction such as revenue
+      prediction and can also process complex nonlinear relationships. It is
+      robust to overfitting with a large number of dimensions, which is possible
+      for social media data.
+    </p>
+    <p class="tools">
+      Tools: sklearn.ensemble.GradientBoostingRegressor, xgboost.XGBRegressor
+    </p>
+
+    <p><strong>K-Means Clustering (Unsupervised)</strong></p>
+    <p>
+      K-Means separates data into clusters based on how similar the features
+      are. In this context, it can refer to movies with similar marketing
+      budgets or social media interactions.
+    </p>
+    <p class="tools">Tools: sklearn.cluster.KMeans</p>
+
+    <p><strong>PCA (Unsupervised)</strong></p>
+    <p>
+      PCA can be used to reduce feature space with a lot of dimensions into
+      smaller features with the most variances. This can improve computational
+      efficiency and reduce overfitting overall.
+    </p>
+    <p class="tools">Tools: sklearn.decompostion.PCA, TruncatedSVD</p>
+
+    <h2>Results and Discussion</h2>
+    <h3>Metrics</h3>
+    <p>
+      We plan to have discrete ranges or categories as results for box office
+      prediction, instead of continuous values since they are a lot harder to
+      generate. With these categories, we can evaluate any of classification
+      models using Root Mean Squared Error (RMSE), Mean Absolute Error (MAE),
+      and R² score.
+    </p>
+
+    <h3>Project Goals</h3>
+    <p>
+      <strong>Sustainability</strong> -To work towards a suitable sustainability
+      goal, we want to consider the more resource intensive tasks like
+      processing text. We can practice dimension reductioning, which we may have
+      to do for sentiment analysis of social media regarding the different
+      movies we are predicting for.
+    </p>
+    <p>
+      <strong>Ethical considerations</strong> — When we are scraping data, we
+      must comply with the website and owner's wishes regarding data collection.
+    </p>
+
+    <h3>Expected Results</h3>
+    <p>
+      More refined multi classification models like XGBoost are much more likely
+      to perform better than a simple random forest model or the unsupervised
+      K-means clustering.
+    </p>
+    <p>
+      More refined multi classification models like XGBoost are much more likely
+      to perform better than a simple random forest model or the unsupervised
+      K-means clustering.
+    </p>
+    <p>
+      We also predict that combining raw metadata alongside the sentiment
+      analysis from social media will provide much better results than our
+      initial model with simpler features without the NLP input.
+    </p>
+
+    <div class="references">
+      <h2>References</h2>
+      <ol>
+        <li>
+          S. Basuroy, S. Chatterjee, and S. A. Ravid, "How critical are critical
+          reviews? The box office effects of film critics, star power, and
+          budgets," <em>Journal of Marketing</em>, vol. 67, no. 4, pp. 103–117,
+          2003.
+        </li>
+        <li>
+          R. Sharda and D. Delen, "Predicting box-office success of motion
+          pictures with neural networks,"
+          <em>Expert Systems with Applications</em>, vol. 30, no. 2, pp.
+          243–254, Feb. 2006, doi: 10.1016/j.eswa.2005.07.018.
+        </li>
+        <li>
+          A. Asur and B. A. Huberman, "Predicting the future with social media,"
+          in <em>Proc. IEEE/WIC/ACM Int. Conf. Web Intelligence</em>, 2010, pp.
+          492-499.
+        </li>
+      </ol>
+    </div>
+
+    <h2>Gantt Chart</h2>
+    <a href="https://docs.google.com/spreadsheets/d/1rsMeeZk1Kbc11LZ6GJtlLTwqvyoqHnV7-iGZBRw1qgk/edit?gid=1268238495#gid=1268238495" target="_blank">
+    Open Google Spreadsheet
+    </a>
+
+    <h2>Contribution Table</h2>
+    <style>
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid black;
+        padding: 8px;
+        text-align: left;
+      }
+    </style>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Proposal Contributions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Nithyaa Bala</td>
+          <td>
+            Report - Introduction/Background, Problem Definition<br />Presentation
+            - Introduction/Background
+          </td>
+        </tr>
+        <tr>
+          <td>Akansh Bandaru</td>
+          <td>Presentation - Problem Definition<br />Gantt Chart</td>
+        </tr>
+        <tr>
+          <td>Advait Sepuri</td>
+          <td>
+            Report - Methods (Data Preprocessing, ML Models)<br />Contribution
+            Table
+          </td>
+        </tr>
+        <tr>
+          <td>Aryamann Sheoran</td>
+          <td>
+            Report - Results &amp; Discussion<br />Video Editing<br />Presentation
+            - Results &amp; Discussion
+          </td>
+        </tr>
+        <tr>
+          <td>Mengping Zhang</td>
+          <td>
+            Presentation - Methods (Data Preprocessing, ML Models)<br />Github
+            Repository Initialization
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>
