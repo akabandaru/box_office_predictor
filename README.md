@@ -19,7 +19,7 @@
 | Name             | Proposal Contributions                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------- |
 | Nithyaa Bala     | Report - Introduction/Background, Problem Definition; Presentation - Introduction/Background |
-| Akansh Bandaru   | Presentation - Problem Definition; Gantt Chart                                               |
+| Akansh Bandaru   | Report - Datasets, Gantt Chart; Presentation - Problem Definition, Results & Discussion      |
 | Advait Sepuri    | Report - Methods (Data Preprocessing, ML Models); Contribution Table                         |
 | Aryamann Sheoran | Report - Results & Discussion; Presentation - Results & Discussion; Video Editing            |
 | Mengping Zhang   | Presentation - Methods (Data Preprocessing, ML Models); Github Repository Initialization     |
