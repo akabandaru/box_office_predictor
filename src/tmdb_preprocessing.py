@@ -4,14 +4,6 @@ import ast
 from sklearn.preprocessing import MultiLabelBinarizer
 
 def clean_tmdb_data(movies_path, credits_path):
-    """
-    Load TMDB movies and credits CSVs, merge and clean data, create features
-    including star_power, one-hot encoded genres/languages/month.
-    
-    Returns:
-        pd.DataFrame: cleaned movie dataset ready for ML.
-    """
-
     movies = pd.read_csv(movies_path)
     credits = pd.read_csv(credits_path)
 
