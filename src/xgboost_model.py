@@ -2,13 +2,19 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from xgboost import XGBRegressor
-import matplotlib.pyplot as plt
 import pandas as pd
 
-def train_xgboost(data, target_col="revenue"):
-    X = data.select_dtypes(include=["int64", "float64"])
-    X = X.drop(columns=["revenue"])
-    y = data["revenue"]
+def train_xgboost(data, target_col="revenue", target_is_log=True):
+    if target_col not in data.columns:
+        raise ValueError(f"Target column '{target_col}' is missing from the input DataFrame.")
+
+    X = data.select_dtypes(include=["number"]).drop(columns=[target_col], errors="ignore")
+    y = pd.to_numeric(data[target_col], errors="coerce")
+
+    if y.isna().any():
+        raise ValueError(f"Target column '{target_col}' contains non-numeric or null values.")
+    if X.empty:
+        raise ValueError("No numeric feature columns available for training.")
 
     # 1. Split into 80% Train/Val and 20% Test
     X_train_val, X_test, y_train_val, y_test = train_test_split(
@@ -28,8 +34,7 @@ def train_xgboost(data, target_col="revenue"):
     max_depth=6,
     subsample=0.8,
     colsample_bytree=0.8,
-    random_state=42,
-    early_stopping_rounds=50  # stop if no improvement after 50 rounds
+    random_state=42
     )
     
     # Fit
@@ -37,6 +42,7 @@ def train_xgboost(data, target_col="revenue"):
     X_train,
     y_train,
     eval_set=[(X_val, y_val)],
+    early_stopping_rounds=50,
     verbose=100
     )
     
@@ -44,9 +50,12 @@ def train_xgboost(data, target_col="revenue"):
     y_pred = model.predict(X_test)
     train_pred = model.predict(X_train)
 
-    # turn log back into real revenue vals
-    y_pred_real = np.expm1(y_pred)
-    y_test_real = np.expm1(y_test)
+    if target_is_log:
+        y_pred_real = np.expm1(y_pred)
+        y_test_real = np.expm1(y_test)
+    else:
+        y_pred_real = y_pred
+        y_test_real = y_test
     
     # Metrics
     metrics = {
@@ -54,7 +63,7 @@ def train_xgboost(data, target_col="revenue"):
         "MAE_log": mean_absolute_error(y_test, y_pred),
         "Train R2_log": r2_score(y_train, train_pred),
         "Test R2_log": r2_score(y_test, y_pred),
-        "RMSE_real": np.sqrt(mean_squared_error(y_test_real, y_pred_real))
+        "RMSE_real": np.sqrt(mean_squared_error(y_test_real, y_pred_real)),
     }
     
     # Visual feature importance
