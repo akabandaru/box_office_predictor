@@ -27,7 +27,7 @@ def preprocess_for_clustering(data, keep_cols=None, scale=True, pca_components=N
 def find_best_k(X, k_range=range(2, 16), random_state=42):
     X = np.asarray(X)
     if X.ndim != 2:
-        raise ValueError("X must be a 2D array-like object.")
+        raise ValueError("X needs to be 2D.")
     if X.shape[0] < 3:
         return pd.DataFrame(columns=["k", "inertia", "silhouette"])
 
