@@ -3,6 +3,24 @@ import numpy as np
 import ast
 from sklearn.preprocessing import MultiLabelBinarizer
 
+
+def _safe_literal_eval_list(value):
+    if isinstance(value, list):
+        return value
+    if pd.isna(value):
+        return []
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return []
+        try:
+            parsed = ast.literal_eval(value)
+        except (ValueError, SyntaxError):
+            return []
+        return parsed if isinstance(parsed, list) else []
+    return []
+
+
 def clean_tmdb_data(movies_path, credits_path):
     movies = pd.read_csv(movies_path)
     credits = pd.read_csv(credits_path)
@@ -11,15 +29,33 @@ def clean_tmdb_data(movies_path, credits_path):
     print("Movies shape:", movies.shape)
     print("Credits shape:", credits.shape)
 
+    if "id" not in movies.columns:
+        raise ValueError("Expected column 'id' in movies CSV.")
+    if "movie_id" not in credits.columns:
+        raise ValueError("Expected column 'movie_id' in credits CSV.")
+
     data = movies.merge(credits, left_on="id", right_on="movie_id")
 
     # get movie director
-    data["crew"] = data["crew"].apply(ast.literal_eval)
+    required_cols = [
+        "crew",
+        "cast",
+        "genres",
+        "release_date",
+        "original_language",
+        "budget",
+        "revenue",
+    ]
+    missing = [c for c in required_cols if c not in data.columns]
+    if missing:
+        raise ValueError(f"Missing required columns after merge: {missing}")
+
+    data["crew"] = data["crew"].apply(_safe_literal_eval_list)
 
     def get_director(crew_list):
         for person in crew_list:
-            if person["job"] == "Director":
-                return person["name"]
+            if isinstance(person, dict) and person.get("job") == "Director":
+                return person.get("name", "Unknown")
         return "Unknown"
 
     data["director"] = data["crew"].apply(get_director)
@@ -31,13 +67,15 @@ def clean_tmdb_data(movies_path, credits_path):
         lambda x: x if x in top_directors else "Other"
     )
 
+    data["top_director"] = (data["director"] != "Other").astype(int)
+
     data = pd.get_dummies(data, columns=["director"])
 
     # add top 3 actors as feature, encode them
-    data["cast"] = data["cast"].apply(ast.literal_eval)
+    data["cast"] = data["cast"].apply(_safe_literal_eval_list)
 
     def get_top_actors(cast_list):
-        actors = [actor["name"] for actor in cast_list[:3]]
+        actors = [actor.get("name") for actor in cast_list[:3] if isinstance(actor, dict) and actor.get("name")]
         return actors
 
     data["top_actors"] = data["cast"].apply(get_top_actors)
@@ -57,9 +95,7 @@ def clean_tmdb_data(movies_path, credits_path):
     data = pd.concat([data, actor_df], axis=1)
     data = data.drop(columns=["top_actors"])
 
-    # Create "star power" feature: top_director and number of top actors
-
-    data["top_director"] = data["director_Other"].apply(lambda x: 0 if x == 1 else 1)
+    # Create "star power" feature from top director and top actor counts.
     top_actor_cols = actor_df.columns.tolist()
     data["num_top_actors"] = data[top_actor_cols].sum(axis=1)
 
@@ -67,22 +103,23 @@ def clean_tmdb_data(movies_path, credits_path):
     data["star_power"] = data["top_director"] + data["num_top_actors"]
 
     # Optional: drop original actor/director one-hot columns to reduce dimensionality
-    data = data.drop(columns=top_actor_cols + [c for c in data.columns if c.startswith("director_")])
+    data = data.drop(columns=top_actor_cols + [c for c in data.columns if c.startswith("director_")], errors="ignore")
 
    
     # add release month
     data = data.dropna(subset=["release_date"])
 
-    data["release_date"] = pd.to_datetime(data["release_date"])
+    data["release_date"] = pd.to_datetime(data["release_date"], errors="coerce")
+    data = data.dropna(subset=["release_date"]) 
     data["release_month"] = data["release_date"].dt.month
     data = pd.get_dummies(data, columns=["release_month"])
 
     # convert stringified list to normal list, then extract genres
 
-    data["genres"] = data["genres"].apply(ast.literal_eval)
+    data["genres"] = data["genres"].apply(_safe_literal_eval_list)
 
     def get_genres(genre_list):
-        return [g["name"] for g in genre_list]
+        return [g.get("name") for g in genre_list if isinstance(g, dict) and g.get("name")]
 
     data["genres"] = data["genres"].apply(get_genres)
 
@@ -106,6 +143,9 @@ def clean_tmdb_data(movies_path, credits_path):
     data = pd.get_dummies(data, columns=["original_language"])
 
     # Remove empty data
+    data["budget"] = pd.to_numeric(data["budget"], errors="coerce")
+    data["revenue"] = pd.to_numeric(data["revenue"], errors="coerce")
+    data = data.dropna(subset=["budget", "revenue"])
     data = data[data["budget"] > 0]
     data = data[data["revenue"] > 0]
 

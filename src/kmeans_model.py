@@ -2,25 +2,50 @@ import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
 
 
 def preprocess_for_clustering(data, keep_cols=None, scale=True, pca_components=None):
     if keep_cols is None:
         numeric = data.select_dtypes(include=["number"]).columns.tolist()
         keep_cols = [c for c in numeric if c != "revenue"]
-    features = data.loc[:, keep_cols].fillna(0)
+    features = data.loc[:, keep_cols].apply(pd.to_numeric, errors="coerce").fillna(0)
     X = features.values.astype(float)
+
+    if scale:
+        scaler = StandardScaler()
+        X = scaler.fit_transform(X)
+
+    if pca_components is not None:
+        pca = PCA(n_components=pca_components, random_state=42)
+        X = pca.fit_transform(X)
+
     return X, features
 
 
 def find_best_k(X, k_range=range(2, 16), random_state=42):
+    X = np.asarray(X)
+    if X.ndim != 2:
+        raise ValueError("X must be a 2D array-like object.")
+    if X.shape[0] < 3:
+        return pd.DataFrame(columns=["k", "inertia", "silhouette"])
+
     rows = []
     for k in k_range:
-        if k >= X.shape[0]:
+        if k >= X.shape[0] or k < 2:
             break
         km = KMeans(n_clusters=k, random_state=random_state, n_init=10)
         labels = km.fit_predict(X)
-        rows.append({"k": k, "inertia": km.inertia_, "silhouette": silhouette_score(X, labels)})
+        if len(np.unique(labels)) < 2:
+            continue
+        rows.append(
+            {
+                "k": k,
+                "inertia": km.inertia_,
+                "silhouette": silhouette_score(X, labels),
+            }
+        )
     return pd.DataFrame(rows)
 
 
