@@ -156,12 +156,12 @@ def clean_tmdb_data(movies_path, credits_path):
     # Remove unused features, erronous data
     data = data.drop(columns=[
         "cast",
-        "crew",
+        "crew", 
         "keywords",
         "production_companies",
         "production_countries",
         "title_x",
-        "original_title",
+        "original_title",   
         "spoken_languages"
     ], errors="ignore")
 
