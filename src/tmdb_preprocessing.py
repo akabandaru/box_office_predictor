@@ -21,14 +21,14 @@ def _safe_literal_eval_list(value):
     return []
 
 
-def clean_tmdb_data(movies_path, credits_path):
-    movies = pd.read_csv(movies_path)
-    credits = pd.read_csv(credits_path)
+def clean_tmdb_data(movies_path, credits_path): 
+    movies = pd.read_csv(movies_path) 
+    credits = pd.read_csv(credits_path) 
 
     # check if files read successfully
     print("Movies shape:", movies.shape)
     print("Credits shape:", credits.shape)
-
+ 
     if "id" not in movies.columns:
         raise ValueError("Expected column 'id' in movies CSV.")
     if "movie_id" not in credits.columns:
@@ -74,7 +74,7 @@ def clean_tmdb_data(movies_path, credits_path):
     # add top 3 actors as feature, encode them
     data["cast"] = data["cast"].apply(_safe_literal_eval_list)
 
-    def get_top_actors(cast_list):
+    def get_top_actors(cast_list): 
         actors = [actor.get("name") for actor in cast_list[:3] if isinstance(actor, dict) and actor.get("name")]
         return actors
 
@@ -93,7 +93,7 @@ def clean_tmdb_data(movies_path, credits_path):
     actor_df = actor_df[top_actors]
 
     data = pd.concat([data, actor_df], axis=1)
-    data = data.drop(columns=["top_actors"])
+    data = data.drop(columns=["top_actors"]) 
 
     # Create "star power" feature from top director and top actor counts.
     top_actor_cols = actor_df.columns.tolist()
