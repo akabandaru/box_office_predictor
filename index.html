@@ -152,17 +152,6 @@
     <h2>Methods</h2>
     <h3>Data Preprocessing Methods</h3>
 
-    <p><strong>Text Preprocessing (NLP on Tweets/Reviews)</strong></p>
-    <p>
-      Prior to modeling, social media text must be cleaned and converted into
-      numerical features. This includes removing URLs, lowercasing, etc. The
-      cleaned text can be converted into features with sentiment scores.
-    </p>
-    <p class="tools">
-      Tools: re (regex), vaderSentiment, TextBlob, nltk,
-      sklearn.feature_extraction.text
-    </p>
-
     <p><strong>Dimensionality Reduction</strong></p>
     <p>
       Text features can have a large number of dimensions, which increases the
@@ -196,7 +185,7 @@
     </p>
     <p class="tools">Tools: sklearn.ensemble.RandomForestRegressor</p>
 
-    <p><strong>XGBoost (Supervised)</strong></p>
+    <p><strong>XGBoost (Supervised) Implemented</strong></p>
     <p>
       XGBoost builds trees in order and new trees correct errors made by
       previous trees. It can be optimal for tabular prediction such as revenue
@@ -208,7 +197,7 @@
       Tools: sklearn.ensemble.GradientBoostingRegressor, xgboost.XGBRegressor
     </p>
 
-    <p><strong>K-Means Clustering (Unsupervised)</strong></p>
+    <p><strong>K-Means Clustering (Unsupervised) Implemented</strong></p>
     <p>
       K-Means separates data into clusters based on how similar the features
       are. In this context, it can refer to movies with similar marketing
@@ -216,13 +205,6 @@
     </p>
     <p class="tools">Tools: sklearn.cluster.KMeans</p>
 
-    <p><strong>PCA (Unsupervised)</strong></p>
-    <p>
-      PCA can be used to reduce feature space with a lot of dimensions into
-      smaller features with the most variances. This can improve computational
-      efficiency and reduce overfitting overall.
-    </p>
-    <p class="tools">Tools: sklearn.decompostion.PCA, TruncatedSVD</p>
 
     <h2>Results and Discussion</h2>
     <h3>Metrics</h3>
@@ -234,35 +216,6 @@
       and R² score.
     </p>
 
-    <h3>Project Goals</h3>
-    <p>
-      <strong>Sustainability</strong> -To work towards a suitable sustainability
-      goal, we want to consider the more resource intensive tasks like
-      processing text. We can practice dimension reductioning, which we may have
-      to do for sentiment analysis of social media regarding the different
-      movies we are predicting for.
-    </p>
-    <p>
-      <strong>Ethical considerations</strong> — When we are scraping data, we
-      must comply with the website and owner's wishes regarding data collection.
-    </p>
-
-    <h3>Expected Results</h3>
-    <p>
-      More refined multi classification models like XGBoost are much more likely
-      to perform better than a simple random forest model or the unsupervised
-      K-means clustering.
-    </p>
-    <p>
-      More refined multi classification models like XGBoost are much more likely
-      to perform better than a simple random forest model or the unsupervised
-      K-means clustering.
-    </p>
-    <p>
-      We also predict that combining raw metadata alongside the sentiment
-      analysis from social media will provide much better results than our
-      initial model with simpler features without the NLP input.
-    </p>
 
     <div class="references">
       <h2>References</h2>
