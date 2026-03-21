@@ -43,6 +43,9 @@
         font-size: 1.35rem;
         margin: 2.5rem 0 0.8rem;
       }
+      h2.main-section {
+        font-size: 1.65rem;
+      }
       h3 {
         font-size: 1.05rem;
         font-weight: 700;
@@ -115,7 +118,7 @@
       <a href="https://youtu.be/CFsefVV0Rzo" target="_blank">Proposal video</a>
     </div>
 
-    <h2>Introduction/Background</h2>
+    <h2 class="main-section">Introduction/Background</h2>
     <p>
       Box office revenue prediction has been widely studied using features such as budget, genre, cast, and release timing. Prior research shows that critic reviews, production budgets, and star actors significantly influence financial performance [1]. Both statistical models and neural networks have been used for pre-release forecasting which sometimes frame revenue prediction as a classification task. [2]. Recent work has also shown that social media signals like the number of tweets and online engagement can have a big impact on improving prediction accuracy [3].
     </p>
@@ -133,7 +136,7 @@
       <a href="https://datasets.imdbws.com/" target="_blank">https://datasets.imdbws.com/</a>
     </p>
 
-    <h2>Problem Definition</h2>
+    <h2 class="main-section">Problem Definition</h2>
     <h3>Problem</h3>
     <p>
       Predicting box office revenue before a movie is released is difficult because revenues are highly uneven and most models do not use real time audience engagement signals.
@@ -147,7 +150,7 @@
       Traditional models often rely on static metadata but the modern audience is usually influenced by online engagement and social media sentiment.
     </p>
 
-    <h2>Methods</h2>
+    <h2 class="main-section">Methods</h2>
     
     <h3>1. Data Preprocessing</h3>
     <p><strong>1.1 Dataset and Merging</strong></p>
@@ -272,10 +275,75 @@
 
     <h3>3. Unsupervised Learning: K-Means Clustering</h3>
     <p>
-      K-Means separates data into clusters based on how similar the features are. In this context, it can refer to movies with similar marketing budgets or social media interactions.
+      <strong>3.1 Overview</strong>
+    </p>
+    <p>
+      We apply K-means clustering to the TMDB dataset to uncover latent structure in the feature space. Unlike supervised learning such as XGBoost, K-means groups movies based on similarity without using revenue, which lets us identify natural groupings. We later use these clusters to evaluate how unsupervised structure performs overall on this data.
     </p>
 
-    <h2>Results and Discussion</h2>
+    <p><strong>3.2 Model Parameters</strong></p>
+    <p>
+      We use the K-means algorithm implemented in <code>sklearn.cluster.KMeans</code>. We use numeric features (excluding revenue), including budget, popularity, vote count, star power, and related engineered numeric fields. The number of clusters is selected by evaluating values from 2 to 10 using:
+    </p>
+    <ul>
+      <li><strong>Inertia:</strong> measures intra-cluster variance (lower is better)</li>
+      <li><strong>Silhouette score:</strong> measures cluster separation (higher is better)</li>
+    </ul>
+    <p>Selected K = 9 (highest silhouette score = 0.1449).</p>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img src="images/elbowplot.png" alt="Elbow plot for K-means">
+      <p><em>Figure 1. Elbow plot</em></p>
+    </div>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img src="images/silhouettevsk.png" alt="Silhouette score vs k">
+      <p><em>Figure 2. Silhouette score vs k</em></p>
+    </div>
+
+    <p><strong>3.3 Evaluation Metrics</strong></p>
+    <ul>
+      <li>Inertia (within-cluster variance)</li>
+      <li>Silhouette score (cluster separation)</li>
+      <li>Cluster size distribution</li>
+    </ul>
+
+    <p><strong>3.4 Interpretation of Results</strong></p>
+    <p>
+      Silhouette scores are somewhat low across all K values (about 0.09 to 0.145), indicating weaker cluster separation. Inertia decreases steadily with increasing K, as expected. Cluster sizes are imbalanced, with one large cluster (1,237 movies) and several small clusters, suggesting the presence of outliers such as extremely low- or high-budget films. Cluster profiling shows differences in average revenue and budget across clusters, meaning that K-means captures rough segmentation in the data.
+    </p>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img src="images/clustersizedist.png" alt="Cluster size distribution">
+      <p><em>Figure 3. Cluster size distribution</em></p>
+    </div>
+
+    <p><strong>3.5 Impact on Supervised Learning</strong></p>
+    <p>We incorporate cluster assignments as additional features in XGBoost.</p>
+    <p><strong>Baseline model:</strong></p>
+    <ul>
+      <li>Test R²: 0.6131</li>
+      <li>RMSE (log): 1.2729</li>
+      <li>MAE (log): 0.7797</li>
+      <li>RMSE (real): $135.5M</li>
+    </ul>
+    <p><strong>With cluster features:</strong></p>
+    <ul>
+      <li>Test R²: 0.6089</li>
+      <li>RMSE (log): 1.2796</li>
+      <li>MAE (log): 0.7819</li>
+      <li>RMSE (real): $132.5M</li>
+    </ul>
+    <p>
+      Performance slightly worsens in log-space metrics (R², RMSE log), but improves in real-scale RMSE. This suggests that clustering captures some useful structure, but does not consistently improve predictive performance.
+    </p>
+
+    <p><strong>3.6 Limitations</strong></p>
+    <p>
+      K-means assumes spherical clusters with roughly equal variance, which does not align well with the skewed distribution of movie data. The low silhouette scores indicate weak separation, and clustering remains sensitive to scaling choices and outliers.
+    </p>
+
+    <h2 class="main-section">4. Results and Discussion</h2>
     
     <h3>Metrics</h3>
     <ul>
@@ -286,7 +354,7 @@
 
     <h3>Project Goals</h3>
     <p>
-      <strong>Sustainability</strong> - To work towards a suitable sustainability goal, we want to consider the more resource intensive tasks like processing text. We can practice dimension reductioning, which we may have to do for sentiment analysis of social media regarding the different movies we are predicting for.
+      <strong>Sustainability</strong> - To work towards a suitable sustainability goal, we want to consider more resource-intensive tasks like processing text. We can practice dimensionality reduction, which we may need for sentiment analysis of social media related to the different movies we are predicting.
     </p>
     <p>
       <strong>Ethical considerations</strong> - When we are scraping data, we must comply with the website and owner’s wishes regarding data collection.
@@ -303,29 +371,37 @@
       We also predict that combining raw metadata alongside the sentiment analysis from social media will provide much better results than our initial model with simpler features without the NLP input. 
     </p>
 
-    <h3>Actual Results and Discussion</h3>
+    <h3>Actual Results and Discussion:</h3>
     <p>
       We evaluated our first supervised model with XGBoost regression on the cleaned TMDB dataset. The pipeline merged movie metadata, credits data, engineered features (like star power, genre indicators, release month, and language), removed films with 0 budget/0 revenue, and applied log transforms to budget and revenue. The model was trained on the final numeric feature set with a 60/20/20 train/validation/test split with early stopping.
     </p>
     <p>
-      On the test set, the model got an RSME of 1.2813 and an MAE of 0.7743 on the log transformed revenue scale. It also got a train R² of 0.9173 and a test R² of 0.6079. After converting predictions back to the original scale, the test RMSE was around $129.7 million. These results show that the model captures a meaningful amount of variation in box office revenue but the prediction is still difficult for many of the films.
+      On the test set, the model got an RMSE (log) of 1.2729 and an MAE (log) of 0.7797. It also got a train R² of 0.9023 and a test R² of 0.6131. After converting predictions back to the original scale, the test RMSE was around $135.5 million. Figure 4 shows the skewed distribution of revenue, motivating the use of a log transform. These results show that the model captures a meaningful amount of variation in box office revenue, but prediction is still difficult for many films. Overall, the model performs well on average cases but struggles on extreme high-revenue outliers.
     </p>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img src="images/logrev.png" alt="log revenue distribution">
+      <p><em>Figure 4: Log Revenue vs Number of Movies</em></p>
+    </div>
+
     <p>
       The gap between train and test R² suggests that there may be some overfitting. This is quite reasonable because the dataset is a moderate size and movie revenue is quite skewed with a few very big blockbusters. The extreme cases were still hard to predict despite the log transform.
     </p>
     <p>
-      The feature importance plot shows that variables like budget, popularity, vote count, star power, and release-related features contribute most to the model’s predictions which suggest that production scale and pre release visibility are strong signals of box office performance. The plot about the predicted vs actual, also shows that the model captures the overall revenue trend but the largest errors occur for the highest grossing movies. This means it performs more reliably on mid-range films than on major outliers. Overall XGBoost gives a strong first regression baseline. We plan to later add external engagement signals like Google Trends, Twitter sentiment, and YouTube trailer activity and compare with the simpler baselines like linear regression and Random Forest and also complete the unsupervised portion of the project with K-means.
+      The feature importance plot shows that variables like budget, popularity, vote count, star power, and release-related features contribute most to the model’s predictions, which suggests that production scale and pre-release visibility are strong signals of box office performance. Figure 5 highlights that budget, popularity, and vote-related features dominate the model, reinforcing that scale and pre-release attention are the strongest predictors of revenue. This indicates that both production scale and pre-release engagement proxies play a dominant role in determining box office outcomes. The predicted-vs-actual behavior also shows that the model captures the overall revenue trend, but the largest errors occur for the highest-grossing movies. This is likely due to the heavy-tailed nature of revenue, where extreme blockbuster outcomes are inherently difficult to model even after log transformation. This means it performs more reliably on mid-range films than on major outliers.
     </p>
 
     <div style="text-align: center; margin: 2rem 0;">
-      <img src="logrev.png" alt="logrev">
-      <p><em>Figure 1: Log Revenue vs Number of Movies</em></p>
+      <img src="images/featuresimportance.png" alt="feature importance" style="display: block; margin: 0 auto; width: 100%; max-width: 700px;">
+      <p><em>Figure 5: Feature Importance</em></p>
     </div>
 
-    <div style="text-align: center; margin: 2rem 0;">
-      <img src="featuresimportance.png" alt="features">
-      <p><em>Figure 2: Feature Importance</em></p>
-    </div>
+    <p>
+      K-means clustering reveals weak-to-moderate structure in the dataset, as indicated by low silhouette scores and imbalanced cluster sizes. Incorporating cluster assignments into XGBoost produced mixed results, suggesting that clustering captures coarse structure but does not consistently improve predictive performance.
+    </p>
+    <p>
+      Overall XGBoost gives a strong first regression baseline. We plan to later add external engagement signals like Google Trends, Twitter sentiment, and YouTube trailer activity and compare with simpler baselines like linear regression and Random Forest.
+    </p>
 
     <div class="references">
       <h2>References</h2>
@@ -385,7 +461,7 @@
           <td>
             Report - Methods (Data Preprocessing, ML Models)<br />
             Contribution Table <br />
-            Midterm report - Results and Discussion
+            Midterm report - K-means visualization, K-means report, Results and Discussion
           </td>
         </tr>
         <tr>

@@ -34,6 +34,7 @@ def train_xgboost(data, target_col="revenue", target_is_log=True):
     max_depth=6,
     subsample=0.8,
     colsample_bytree=0.8,
+    early_stopping_rounds=50,
     random_state=42
     )
     
@@ -42,7 +43,6 @@ def train_xgboost(data, target_col="revenue", target_is_log=True):
     X_train,
     y_train,
     eval_set=[(X_val, y_val)],
-    early_stopping_rounds=50,
     verbose=100
     )
     
