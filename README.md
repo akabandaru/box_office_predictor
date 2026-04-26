@@ -26,7 +26,8 @@
   - notebooks/pipeline.ipynb — data processing pipeline experiments
   - notebooks/xgboost_model.ipynb — modeling with XGBoost
 - src/: reusable Python modules
-  - src/tmdb_preprocessing.py — ingestion and feature engineering of TMDB dataset (parsing JSON-like columns, one-hot encoding, cast/director features, log transforms)
+  - src/tmdb_preprocessing.py — ingestion and feature engineering of the TMDB 10k dataset (one-hot encoding, cast/director features, log transforms)
+  - src/youtube_api.py — connects to the YouTube Data API to extract trailer views, likes, and top comments for NLP sentiment analysis
   - src/kmeans_model.py — preprocessing helpers and KMeans utilities (finding best K, fitting, profiling clusters)
   - src/xgboost_model.py — training wrapper for XGBoost regression (splitting, fitting, producing metrics and feature importances)
 
@@ -34,7 +35,8 @@
 
 1. Create and activate a virtual environment.
 2. Install dependencies from requirements.txt.
-3. Open the notebooks in notebooks/ or import functions from src/ in your own scripts.
+3. Create a `.env` file in the root directory and add your YouTube API key: `Youtube_API_KEY="your_key_here"`
+4. Open the notebooks in notebooks/ or import functions from src/ in your own scripts.
 
 Example setup commands:
 
@@ -50,7 +52,7 @@ pip install -r requirements.txt
 from src.tmdb_preprocessing import clean_tmdb_data
 from src.xgboost_model import train_xgboost
 
-df = clean_tmdb_data("data/raw/tmdb_5000_movies.csv", "data/raw/tmdb_5000_credits.csv")
+df = clean_tmdb_data("data/raw/tmdb_10000_movies.csv")
 model, metrics, importance_df, y_test_real, y_pred_real = train_xgboost(df)
 print(metrics)
 ```
