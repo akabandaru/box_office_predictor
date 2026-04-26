@@ -56,6 +56,7 @@ def fit_kmeans(X, n_clusters, random_state=42):
 
 
 def profile_clusters(df, labels, feature_cols=None, top_n=5):
+
     df2 = df.copy()
     df2["cluster"] = labels
     rows = []
