@@ -16,6 +16,10 @@ def train_xgboost(data, target_col="revenue", target_is_log=True, tune=False):
     if X.empty:
         raise ValueError("No numeric cols")
 
+
+    if target_is_log:
+        y = np.log1p(y)
+
     X_train_val, X_test, y_train_val, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
     )
@@ -42,7 +46,10 @@ def train_xgboost(data, target_col="revenue", target_is_log=True, tune=False):
         print(f"Best params found: {search.best_params_}")
         
         y_pred = model.predict(X_test)
-        train_pred = model.predict(X_train)
+        train_pred = model.predict(X_train_val)
+
+        y_train_target = y_train_val
+
     else:
         model = XGBRegressor(
             n_estimators=1000,
@@ -63,8 +70,10 @@ def train_xgboost(data, target_col="revenue", target_is_log=True, tune=False):
         
         y_pred = model.predict(X_test)
         train_pred = model.predict(X_train)
+        y_train_target = y_train
 
     if target_is_log:
+        y_pred = np.clip(y_pred, a_min=None, a_max=25)
         y_pred_real = np.expm1(y_pred)
         y_test_real = np.expm1(y_test)
     else:
@@ -74,7 +83,7 @@ def train_xgboost(data, target_col="revenue", target_is_log=True, tune=False):
     metrics = {
         "RMSE_log": np.sqrt(mean_squared_error(y_test, y_pred)),
         "MAE_log": mean_absolute_error(y_test, y_pred),
-        "Train R2_log": r2_score(y_train, train_pred),
+        "Train R2_log": r2_score(y_train_target, train_pred),
         "Test R2_log": r2_score(y_test, y_pred),
         "RMSE_real": np.sqrt(mean_squared_error(y_test_real, y_pred_real)),
     }
