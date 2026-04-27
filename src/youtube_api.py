@@ -52,7 +52,9 @@ def get_video_stats(video_id):
         return {"viewCount": 0, "likeCount": 0, "commentCount": 0}
 
 def get_video_comments(video_id, max_results=100, movie_title=None):
-    # Fetches the top 100 comments for a given video ID   
+    # Fetches the top 100 comments for a given video ID
+    # Note: this method does not consider timestamp, and some comments are post-release
+    #       youtube only allows one filter (time or relevance), but most comments are pre-release 
     comments = []
     try:
         request = youtube.commentThreads().list(
