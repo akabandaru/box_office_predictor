@@ -130,7 +130,7 @@
       Box office revenue prediction has been widely studied using features such as budget, genre, cast, and release timing. Prior research shows that critic reviews, production budgets, and star actors significantly influence financial performance [1]. Both statistical models and neural networks have been used for pre-release forecasting which sometimes frame revenue prediction as a classification task. [2]. Recent work has also shown that social media signals like the number of tweets and online engagement can have a big impact on improving prediction accuracy [3].
     </p>
     <p>
-      In this project, we combine movie metadata with social media indicators to predict box office revenue. We use the TMDB 5000 Movie Dataset (Kaggle) which includes features like budget, genres, cast, popularity, and revenue. We augment this with external signals from Google Trends (search interest), Twitter (twee volume and sentiment), Youtube (trailer views and engagement), and Box Office Mojo (historical validation).
+      In this project, we combine movie metadata with social media indicators to predict box office revenue. We use the TMDB 5000 Movie Dataset (Kaggle) which includes features like budget, genres, cast, popularity, and revenue. We augment this with external pre-release engagement signals from YouTube (trailer comment volume and sentiment via VADER) and Wikipedia (page-view interest around release).
     </p>
     <p>
       We focus on a reproducible pipeline built on TMDB and credits with engineered metadata features (ex. star power, genres, language, release month). This refinement allows us to run consistent end-to-end experiments and present a clear comparison of multiple supervised models, complemented by an unsupervised analysis via K-means.
@@ -462,7 +462,7 @@
       The gap between train and test R² suggests that there may be some overfitting. This is quite reasonable because the dataset is a moderate size and movie revenue is quite skewed with a few very big blockbusters. The extreme cases were still hard to predict despite the log transform.
     </p>
     <p>
-      The feature importance plot shows that variables like budget, popularity, vote count, star power, and release-related features contribute most to the model’s predictions, which suggests that production scale and pre-release visibility are strong signals of box office performance. Figure 5 highlights that budget, popularity, and vote-related features dominate the model, reinforcing that scale and pre-release attention are the strongest predictors of revenue. This indicates that both production scale and pre-release engagement proxies play a dominant role in determining box office outcomes. The predicted-vs-actual behavior also shows that the model captures the overall revenue trend, but the largest errors occur for the highest-grossing movies. This is likely due to the heavy-tailed nature of revenue, where extreme blockbuster outcomes are inherently difficult to model even after log transformation. This means it performs more reliably on mid-range films than on major outliers.
+      The feature importance plot shows that variables like budget, popularity, vote count, star power, and release-related features contribute most to the model’s predictions, which suggests that production scale and pre-release visibility are strong signals of box office performance. Figure 7 highlights that budget, popularity, and vote-related features dominate the model, reinforcing that scale and pre-release attention are the strongest predictors of revenue. This indicates that both production scale and pre-release engagement proxies play a dominant role in determining box office outcomes. The predicted-vs-actual behavior also shows that the model captures the overall revenue trend, but the largest errors occur for the highest-grossing movies. This is likely due to the heavy-tailed nature of revenue, where extreme blockbuster outcomes are inherently difficult to model even after log transformation. This means it performs more reliably on mid-range films than on major outliers.
     </p>
 
     <div style="text-align: center; margin: 2rem 0;">
@@ -502,6 +502,9 @@
         </li>
         <li>
           F. Pedregosa et al., “Scikit-learn: Machine Learning in Python,” <em>JMLR</em>, 12, pp. 2825–2830, 2011.
+        </li>
+        <li>
+          C. J. Hutto and E. Gilbert, “VADER: A Parsimonious Rule-based Model for Sentiment Analysis of Social Media Text,” in <em>Proc. 8th Int. AAAI Conf. Weblogs and Social Media (ICWSM)</em>, 2014.
         </li>
         <li>
           TMDB 5000 Movie Dataset (Kaggle): <a href="https://www.kaggle.com/tmdb/tmdb-movie-metadata" target="_blank">https://www.kaggle.com/tmdb/tmdb-movie-metadata</a>
