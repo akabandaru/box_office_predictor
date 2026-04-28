@@ -378,18 +378,18 @@
     <h3>5. Unsupervised Learning: K-Means Clustering</h3>
     <p><strong>5.1 Overview</strong></p>
     <p>
-      We apply K-means clustering to the TMDB dataset to uncover latent structure in the feature space. Unlike supervised learning such as XGBoost, K-means groups movies based on similarity without using revenue, which lets us identify natural groupings. We later use these clusters to evaluate how unsupervised structure performs overall on this data.
+      We apply K-means clustering to the augmented dataset (TMDB metadata merged with the YouTube and Wikipedia signals from §2 and the VADER hype score from §3) to uncover latent structure in the feature space. Unlike supervised learning such as XGBoost, K-means groups movies based on similarity without using revenue, which lets us identify natural groupings. We later use these clusters to evaluate how unsupervised structure performs as a feature for the supervised models.
     </p>
 
     <p><strong>5.2 Model Parameters</strong></p>
     <p>
-      We use the K-means algorithm implemented in <code>sklearn.cluster.KMeans</code>. We use numeric features (excluding revenue), including budget, popularity, vote count, star power, and related engineered numeric fields. The number of clusters is selected by evaluating values from 2 to 10 using:
+      We use the K-means algorithm implemented in <code>sklearn.cluster.KMeans</code>. We use the 32 numeric features (excluding revenue), including budget, popularity, vote count, star power, the external engagement signals, and the genre/language/release-month indicators. The number of clusters is selected by evaluating values from 2 to 10 using:
     </p>
     <ul>
       <li><strong>Inertia:</strong> measures intra-cluster variance (lower is better)</li>
       <li><strong>Silhouette score:</strong> measures cluster separation (higher is better)</li>
     </ul>
-    <p>Selected K = 9 (highest silhouette score = 0.1449).</p>
+    <p>Selected K = 2 (highest silhouette score = 0.1759).</p>
 
     <div style="text-align: center; margin: 2rem 0;">
       <img src="images/elbowplot.png" alt="Elbow plot for K-means">
@@ -410,7 +410,7 @@
 
     <p><strong>5.4 Interpretation of Results</strong></p>
     <p>
-      Silhouette scores are somewhat low across all K values (about 0.09 to 0.145), indicating weaker cluster separation. Inertia decreases steadily with increasing K, as expected. Cluster sizes are imbalanced, with one large cluster (1,237 movies) and several small clusters, suggesting the presence of outliers such as extremely low- or high-budget films. Cluster profiling shows differences in average revenue and budget across clusters, meaning that K-means captures rough segmentation in the data.
+      Silhouette scores remain modest across all K values (roughly 0.10 to 0.18), indicating weak overall cluster separation. Inertia decreases steadily with increasing K, as expected. K = 2 produces the strongest separation: a large cluster of 3,687 movies (low-to-mid budget and revenue) and a smaller cluster of 848 movies (high budget and high revenue). Cluster profiling confirms this — the smaller cluster has roughly 3× the mean budget (~$92.5M vs ~$30.5M) and 3.7× the mean revenue (~$331M vs ~$89M) of the large cluster. K-means is essentially separating "blockbuster-scale" productions from the rest, which is meaningful but coarse.
     </p>
 
     <div style="text-align: center; margin: 2rem 0;">
@@ -419,23 +419,23 @@
     </div>
 
     <p><strong>5.5 Impact on Supervised Learning</strong></p>
-    <p>We incorporate cluster assignments as additional features in XGBoost.</p>
-    <p><strong>Baseline model:</strong></p>
+    <p>We incorporate the K-means cluster assignment as a one-hot feature in the XGBoost training pipeline and compare against the same XGBoost without that feature, on the augmented dataset.</p>
+    <p><strong>Baseline model (no cluster feature):</strong></p>
     <ul>
-      <li>Test R²: 0.6131</li>
-      <li>RMSE (log): 1.2729</li>
-      <li>MAE (log): 0.7797</li>
-      <li>RMSE (real): $135.5M</li>
+      <li>Test R²: 0.5727</li>
+      <li>RMSE (log): 1.2026</li>
+      <li>MAE (log): 0.8156</li>
+      <li>RMSE (real): $102.5M</li>
     </ul>
     <p><strong>With cluster features:</strong></p>
     <ul>
-      <li>Test R²: 0.6089</li>
-      <li>RMSE (log): 1.2796</li>
-      <li>MAE (log): 0.7819</li>
-      <li>RMSE (real): $132.5M</li>
+      <li>Test R²: 0.5721</li>
+      <li>RMSE (log): 1.2033</li>
+      <li>MAE (log): 0.8150</li>
+      <li>RMSE (real): $103.3M</li>
     </ul>
     <p>
-      Performance slightly worsens in log-space metrics (R², RMSE log), but improves in real-scale RMSE. This suggests that clustering captures some useful structure, but does not consistently improve predictive performance.
+      Adding the cluster id as a feature does not move the test metrics in any meaningful direction — Test R² drops by 0.0006, RMSE (log) and real-scale RMSE both go up by less than 1%, and MAE (log) is essentially unchanged. Despite this, XGBoost's feature importance ranks <code>cluster_id</code> as the single most-used feature (importance ≈ 0.14, ahead of budget at 0.12 and vote_count at 0.09). The combination of "heavily used internally" and "zero net effect on test performance" is consistent with the cluster id encoding information that other features (budget, vote_count, star_power) already capture — the model gains a convenient shortcut for tree splits but no new signal. Train R² rises (0.85 → 0.87), which also points to slight overfitting through the new feature rather than genuine generalization.
     </p>
 
     <p><strong>5.6 Limitations</strong></p>
@@ -520,10 +520,10 @@
 
     <h3>Actual Results and Discussion</h3>
     <p>
-      We evaluated our first supervised model with XGBoost regression on the cleaned TMDB dataset. The pipeline merged movie metadata, credits data, engineered features (like star power, genre indicators, release month, and language), removed films with 0 budget/0 revenue, and applied log transforms to budget and revenue. The model was trained on the final numeric feature set with a 60/20/20 train/validation/test split with early stopping.
+      We evaluated our supervised XGBoost regression on the augmented dataset (TMDB metadata + YouTube/Wikipedia signals + VADER hype score, ~4.5k movies after merging both pipelines). The pipeline merged movie metadata, credits, engineered features (like star power, genre indicators, release month, and language), removed films with 0 budget/0 revenue, and applied log transforms to budget and revenue. The model was trained on the final numeric feature set with a 60/20/20 train/validation/test split with early stopping.
     </p>
     <p>
-      On the test set, the model got an RMSE (log) of 1.2729 and an MAE (log) of 0.7797. It also got a train R² of 0.9023 and a test R² of 0.6131. After converting predictions back to the original scale, the test RMSE was around $135.5 million. Figure 6 shows the skewed distribution of revenue, motivating the use of a log transform. Even after transformation, extreme blockbusters remain difficult to predict, which contributes to larger real-scale errors.Overall, the model performs well on average cases but struggles on extreme high-revenue outliers.
+      On the test set, the model got an RMSE (log) of 1.2026 and an MAE (log) of 0.8156. It also got a train R² of 0.8521 and a test R² of 0.5727. After converting predictions back to the original scale, the test RMSE was around $102.5 million. Figure 6 shows the skewed distribution of revenue, motivating the use of a log transform. Even after transformation, extreme blockbusters remain difficult to predict, which contributes to larger real-scale errors. Overall, the model performs well on average cases but struggles on extreme high-revenue outliers.
     </p>
 
     <div style="text-align: center; margin: 2rem 0;">
