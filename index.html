@@ -479,27 +479,27 @@
       <tbody>
         <tr>
           <td>Ridge Regression</td>
-          <td>0.3994</td>
-          <td>0.4178</td>
-          <td>1.5613</td>
-          <td>1.0478</td>
-          <td>2151.7</td>
+          <td>0.3866</td>
+          <td>0.4001</td>
+          <td>1.5849</td>
+          <td>1.0684</td>
+          <td>2820.1</td>
         </tr>
         <tr>
           <td>Random Forest</td>
-          <td>0.8604</td>
-          <td>0.6123</td>
-          <td>1.2740</td>
-          <td>0.7788</td>
+          <td>0.8594</td>
+          <td>0.6112</td>
+          <td>1.2760</td>
+          <td>0.7816</td>
           <td>126.1</td>
         </tr>
         <tr>
           <td>XGBoost</td>
-          <td>0.9175</td>
-          <td>0.6107</td>
-          <td>1.2767</td>
-          <td>0.7697</td>
-          <td>130.5</td>
+          <td>0.9297</td>
+          <td>0.6122</td>
+          <td>1.2742</td>
+          <td>0.7756</td>
+          <td>129.5</td>
         </tr>
       </tbody>
     </table>
@@ -515,7 +515,7 @@
     </div>
 
     <p>
-      <strong>Takeaways:</strong> Ridge Regression underperforms, indicating that purely linear relationships are insufficient for this task. Random Forest and XGBoost both outperform Ridge by capturing nonlinear interactions between budget, popularity, vote signals, and sparse categorical indicators. Random Forest achieves the best test R^2 and lowest real-scale RMSE in this experiment, while XGBoost slightly improves MAE. XGBoost offers additional tuning flexibility, but can be more sensitive to hyperparameters. Random Forest is simpler to train but less compact and can be slower.
+      <strong>Takeaways:</strong> Ridge Regression underperforms, indicating that purely linear relationships are insufficient for this task. Random Forest and XGBoost both outperform Ridge by capturing nonlinear interactions between budget, popularity, vote signals, and sparse categorical indicators. XGBoost edges out Random Forest on test R² (0.6122 vs 0.6112) and MAE (0.7756 vs 0.7816), while Random Forest is marginally lower on real-scale RMSE ($126.1M vs $129.5M). The two tree ensembles are practically tied at this feature set, with XGBoost showing a slightly larger train/test gap (0.93 → 0.61) than Random Forest (0.86 → 0.61) — i.e. XGBoost fits the training data more aggressively without translating that into a meaningful test-set advantage. XGBoost offers additional tuning flexibility, but can be more sensitive to hyperparameters. Random Forest is simpler to train but less compact and can be slower at prediction time.
     </p>
 
     <h3>Actual Results and Discussion</h3>
