@@ -184,13 +184,64 @@
       We drop columns that are either non-numeric identifiers (e.g., title, overview, homepage), redundant after feature engineering (e.g., raw cast, crew, keywords JSON fields), or contain too much missing or unstructured information to be useful without NLP processing (e.g., production_companies, spoken_languages). Runtime missing values are imputed with the median.
     </p>
 
-    <h3>2. Supervised Learning: Ridge vs Random Forest vs XGBoost</h3>
+    <h3>2. External Engagement Data Collection</h3>
+    <p>
+      To test whether pre-release social signals improve revenue prediction, we extend the TMDB metadata with two external data sources collected per movie. The full pipeline lives in <code>notebooks/03_data_collection.ipynb</code> and saves progress incrementally so failed runs can resume.
+    </p>
+
+    <p><strong>2.1 YouTube Trailer Engagement</strong></p>
+    <ul>
+      <li><strong>Trailer lookup:</strong> For each movie we query <code>"{title} official trailer {release_year}"</code>. To avoid burning the YouTube Data API search quota (which is far stricter than the read quota), we use <code>youtube-search-python</code> as a lightweight scraper to obtain the top video ID, then fall back to the official API only for fetching statistics and comments.</li>
+      <li><strong>Engagement statistics:</strong> Once a trailer is identified, we call <code>videos.list</code> to retrieve view count, like count, and comment count.</li>
+      <li><strong>Comment retrieval:</strong> We pull up to the top 100 comments per trailer, ordered by relevance. The YouTube API only allows ordering by either time or relevance (not both), and most surfaced comments turn out to be pre-release in practice. Trailers with comments disabled return an empty list.</li>
+      <li><strong>Output features:</strong> <code>trailer_views</code>, <code>trailer_likes</code>, <code>trailer_comment_count</code>, plus the raw comment text used downstream by the NLP step.</li>
+    </ul>
+
+    <p><strong>2.2 Wikipedia Pre-Release Page Views</strong></p>
+    <ul>
+      <li><strong>Signal:</strong> We use Wikipedia article page views in the 30 days before release as a proxy for organic pre-release interest, queried through the Wikimedia REST <code>per-article</code> pageviews endpoint.</li>
+      <li><strong>Window:</strong> For a release date <em>r</em>, we sum daily views over <em>[r − 31, r − 1]</em> on the English Wikipedia for the article whose title matches the movie title (spaces replaced by underscores). Articles that don't exist under the exact title return 0.</li>
+      <li><strong>Output feature:</strong> <code>wiki_pre_release_pageviews</code>.</li>
+    </ul>
+
+    <p><strong>2.3 Pipeline Engineering Notes</strong></p>
+    <ul>
+      <li><strong>Parallelism:</strong> YouTube and Wikipedia requests for a given movie are issued concurrently with a thread pool so the per-movie wall time is dominated by the slower of the two endpoints rather than their sum.</li>
+      <li><strong>Incremental saves:</strong> Collected rows are appended to <code>data/external/collected_features.csv</code> after each batch so transient API failures do not lose work.</li>
+      <li><strong>Dropped sources:</strong> An earlier version of the pipeline also queried Google Trends, but the public endpoint aggressively rate-limits unauthenticated requests at our query volume, producing inconsistent and often empty responses; we removed it from the final pipeline. Twitter and Box Office Mojo were considered but excluded from the final dataset due to API access cost and scraping constraints.</li>
+    </ul>
+
+    <h3>3. NLP Sentiment Analysis (VADER Hype Score)</h3>
+    <p>
+      Raw comment text on its own is not directly usable by tree-based models. We convert YouTube trailer comments into a single numeric <em>hype score</em> per movie using VADER (Valence Aware Dictionary and sEntiment Reasoner) [4], a rule-based sentiment analyzer specifically tuned for short, informal social-media text.
+    </p>
+
+    <p><strong>3.1 Why VADER</strong></p>
+    <ul>
+      <li><strong>Domain fit:</strong> VADER is calibrated on social-media-style text and natively handles capitalization, punctuation emphasis, and common emoji as sentiment cues, all of which are pervasive in trailer comments.</li>
+      <li><strong>No training data needed:</strong> Because the analyzer is rule-based, we do not need a labeled corpus of trailer comments, which would be expensive to obtain at our dataset size.</li>
+      <li><strong>Cheap to run:</strong> Sentiment scoring is local CPU work, so the entire dataset can be re-scored quickly when the comment set changes.</li>
+    </ul>
+
+    <p><strong>3.2 Per-Movie Hype Score</strong></p>
+    <ul>
+      <li><strong>Comment cleaning:</strong> URLs and excess whitespace are stripped from each comment, but emojis and punctuation are preserved because VADER actually uses them.</li>
+      <li><strong>Per-comment score:</strong> Each cleaned comment is scored with VADER's <code>compound</code> score, a single value in [−1, 1] that summarizes overall sentiment intensity.</li>
+      <li><strong>Aggregation:</strong> The per-movie <code>hype_sentiment_score</code> is the mean compound score over all valid comments for that movie. Movies with no comments fall back to 0 (neutral).</li>
+    </ul>
+
+    <p><strong>3.3 Final Augmented Feature Set</strong></p>
+    <p>
+      The cleaned TMDB features are inner-joined with the NLP features on movie ID (<code>src/feature_merger.py</code>), keeping only movies that survived both pipelines. The final augmented dataset adds the following columns on top of the TMDB baseline: <code>trailer_views</code>, <code>trailer_likes</code>, <code>trailer_comment_count</code>, <code>wiki_pre_release_pageviews</code>, and <code>hype_sentiment_score</code>.
+    </p>
+
+    <h3>4. Supervised Learning: Ridge vs Random Forest vs XGBoost</h3>
     
     <p>
       We compare 3 supervised regression models on the same feature set. Ridge Regression serves as a simple linear baseline, while Random Forest captures nonlinear interactions with minimal tuning, and XGBoost provides a strong boosted-tree model with regularization and early stopping.
     </p>
 
-    <p><strong>2.1 Ridge Regression (Baseline)</strong></p>
+    <p><strong>4.1 Ridge Regression (Baseline)</strong></p>
     <ul>
       <li><strong>Rationale:</strong> Ridge is used as a linear baseline. It provides a lower bound on performance when only additive linear relationships are learned.</li>
       <li><strong>Model:</strong> <code>sklearn.linear_model.Ridge</code> trained on the same numeric + one-hot feature matrix as the tree models.</li>
@@ -198,7 +249,7 @@
       <li><strong>Behavior:</strong> Ridge can't capture nonlinear effects (ex. diminishing returns of budget) or higher order interactions, so it usually underfits relative to tree ensembles on this dataset.</li>
     </ul>
 
-    <p><strong>2.2 Random Forest Regression</strong></p>
+    <p><strong>4.2 Random Forest Regression</strong></p>
     <ul>
       <li><strong>Rationale:</strong> Random Forests model nonlinearities and interactions while also being robust on sparse indicator features. This improves over linear baselines without  the need for heavy tuning.</li>
       <li><strong>Model:</strong> <code>sklearn.ensemble.RandomForestRegressor</code>.</li>
@@ -206,7 +257,7 @@
       <li><strong>Tradeoff:</strong> Forests can understand complex patterns with less feature engineering, but may overfit and can be slower/heavier because predictions have to average many trees.</li>
     </ul>
     
-    <p><strong>2.3 XGBoost Regression</strong></p>
+    <p><strong>4.3 XGBoost Regression</strong></p>
     <p>We select XGBoost (Extreme Gradient Boosting) as the primary boosted-tree model for the following reasons:</p>
     <ul>
       <li><strong>Heterogeneous feature handling:</strong> Our feature set mixes continuous variables (budget, popularity, vote count) with many sparse binary indicators (genres, languages, release month). Tree-based ensemble methods handle this mixture natively without requiring additional normalization or scaling, unlike linear models or neural networks.</li>
@@ -215,7 +266,7 @@
       <li><strong>Built-in early stopping:</strong> With a held-out validation set, training terminates automatically when validation loss stops improving, providing a principled way to select the number of boosting rounds without a separate hyperparameter search.</li>
     </ul>
 
-    <p><strong>2.4 Training Procedure</strong></p>
+    <p><strong>4.4 Training Procedure</strong></p>
     <p>We split the data into three partitions:</p>
     <table>
       <thead>
@@ -288,7 +339,7 @@
       </tbody>
     </table>
 
-    <p><strong>2.5 Evaluation Metrics</strong></p>
+    <p><strong>4.5 Evaluation Metrics</strong></p>
     <p>We report the following metrics on the held-out test set:</p>
     <ul>
       <li><strong>RMSE (log-scale):</strong> Root mean squared error on the log-transformed revenue, which is the scale on which the model is trained.</li>
@@ -300,15 +351,15 @@
       We also extract and visualize the top-20 features by XGBoost’s built-in feature importance (based on the number of times a feature is used in splits, weighted by the improvement it brings), which provides interpretability for which factors most influence predicted revenue.
     </p>
 
-    <h3>3. Unsupervised Learning: K-Means Clustering</h3>
+    <h3>5. Unsupervised Learning: K-Means Clustering</h3>
     <p>
-      <strong>3.1 Overview</strong>
+      <strong>5.1 Overview</strong>
     </p>
     <p>
       We apply K-means clustering to the TMDB dataset to uncover latent structure in the feature space. Unlike supervised learning such as XGBoost, K-means groups movies based on similarity without using revenue, which lets us identify natural groupings. We later use these clusters to evaluate how unsupervised structure performs overall on this data.
     </p>
 
-    <p><strong>3.2 Model Parameters</strong></p>
+    <p><strong>5.2 Model Parameters</strong></p>
     <p>
       We use the K-means algorithm implemented in <code>sklearn.cluster.KMeans</code>. We use numeric features (excluding revenue), including budget, popularity, vote count, star power, and related engineered numeric fields. The number of clusters is selected by evaluating values from 2 to 10 using:
     </p>
@@ -328,14 +379,14 @@
       <p><em>Figure 2. Silhouette score vs k</em></p>
     </div>
 
-    <p><strong>3.3 Evaluation Metrics</strong></p>
+    <p><strong>5.3 Evaluation Metrics</strong></p>
     <ul>
       <li>Inertia (within-cluster variance)</li>
       <li>Silhouette score (cluster separation)</li>
       <li>Cluster size distribution</li>
     </ul>
 
-    <p><strong>3.4 Interpretation of Results</strong></p>
+    <p><strong>5.4 Interpretation of Results</strong></p>
     <p>
       Silhouette scores are somewhat low across all K values (about 0.09 to 0.145), indicating weaker cluster separation. Inertia decreases steadily with increasing K, as expected. Cluster sizes are imbalanced, with one large cluster (1,237 movies) and several small clusters, suggesting the presence of outliers such as extremely low- or high-budget films. Cluster profiling shows differences in average revenue and budget across clusters, meaning that K-means captures rough segmentation in the data.
     </p>
@@ -345,7 +396,7 @@
       <p><em>Figure 3. Cluster size distribution</em></p>
     </div>
 
-    <p><strong>3.5 Impact on Supervised Learning</strong></p>
+    <p><strong>5.5 Impact on Supervised Learning</strong></p>
     <p>We incorporate cluster assignments as additional features in XGBoost.</p>
     <p><strong>Baseline model:</strong></p>
     <ul>
@@ -365,12 +416,12 @@
       Performance slightly worsens in log-space metrics (R², RMSE log), but improves in real-scale RMSE. This suggests that clustering captures some useful structure, but does not consistently improve predictive performance.
     </p>
 
-    <p><strong>3.6 Limitations</strong></p>
+    <p><strong>5.6 Limitations</strong></p>
     <p>
       K-means assumes spherical clusters with roughly equal variance, which does not align well with the skewed distribution of movie data. The low silhouette scores indicate weak separation, and clustering remains sensitive to scaling choices and outliers.
     </p>
 
-    <h2 class="main-section">4. Results and Discussion</h2>
+    <h2 class="main-section">Results and Discussion</h2>
     
     <h3>Metrics</h3>
     <ul>
@@ -470,11 +521,76 @@
       <p><em>Figure 7. Feature Importance (XGBoost)</em></p>
     </div>
 
+    <h3>Augmented Dataset: Does Adding Social Signals Help?</h3>
+    <p>
+      To directly test whether the external pre-release signals improve revenue prediction, we train two XGBoost models on the same train/validation/test split: a <strong>baseline</strong> using only TMDB metadata, and an <strong>augmented</strong> version that adds the five external features (<code>trailer_views</code>, <code>trailer_likes</code>, <code>trailer_comment_count</code>, <code>wiki_pre_release_pageviews</code>, <code>hype_sentiment_score</code>). The two models are evaluated on the subset of movies that survived both the TMDB cleaning and the external-data pipeline, so the comparison is apples-to-apples on an identical row set. Numbers in this section are therefore not directly comparable to the earlier baseline run, which used the full TMDB-only sample.
+    </p>
+
+    <p><strong>Standard comparison (all features available)</strong></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Test R²</th>
+          <th>RMSE (real $)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Baseline (TMDB only)</td>
+          <td>0.5396</td>
+          <td>$128.99M</td>
+        </tr>
+        <tr>
+          <td>Augmented (TMDB + Social)</td>
+          <td>0.5553</td>
+          <td>$131.75M</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      With all TMDB features available, augmentation yields a small R² gain (+0.0157) but a slightly worse real-scale RMSE. This is the optimistic-but-misleading view: TMDB's <code>vote_count</code>, <code>vote_average</code>, and <code>popularity</code> are accumulated <em>after</em> release, so the baseline is effectively allowed to peek at post-release information when predicting box office revenue. To isolate the contribution of the genuinely pre-release signals we collected, we drop those three leaky features.
+    </p>
+
+    <p><strong>Strict pre-release comparison (leaky features removed)</strong></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Test R²</th>
+          <th>RMSE (real $)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Strict Baseline (TMDB, no votes/popularity)</td>
+          <td>0.3967</td>
+          <td>$184.98M</td>
+        </tr>
+        <tr>
+          <td>Strict Augmented (untuned)</td>
+          <td>0.4215</td>
+          <td>$178.59M</td>
+        </tr>
+        <tr>
+          <td>Strict Augmented (RandomizedSearchCV-tuned)</td>
+          <td>0.4389</td>
+          <td>$166.58M</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Once the post-release leaky features are removed, the social signals provide a clear lift: the untuned augmented model improves test R² by +0.025 and reduces real-scale RMSE by roughly $6M relative to the strict baseline. After hyperparameter tuning via <code>RandomizedSearchCV</code> over learning rate, tree depth, and subsample ratio, the augmented model gains another +0.017 R² and cuts another ~$12M off the RMSE, ending at R² = 0.4389 and RMSE ≈ $166.6M.
+    </p>
+    <p>
+      <strong>Takeaway:</strong> YouTube trailer engagement, Wikipedia pre-release pageviews, and the VADER hype score do carry signal that TMDB's pre-release fields alone do not capture. The improvement is modest in absolute terms but consistent across the untuned and tuned runs, and the gap widens precisely in the realistic pre-release setting where vote counts and popularity are unavailable. This supports the original hypothesis that public pre-release engagement contributes meaningful information beyond raw production metadata.
+    </p>
+
     <p>
       K-means clustering reveals weak-to-moderate structure in the dataset, as indicated by low silhouette scores and imbalanced cluster sizes. Incorporating cluster assignments into XGBoost produced mixed results, suggesting that clustering captures coarse structure but does not consistently improve predictive performance.
     </p>
     <p>
-      <strong>Next steps:</strong> In the future, we could expand features with external engagement signals like trends and trailer data, explore text features from movie overviews, and evaluate robustness across release years using time splits.
+      <strong>Next steps:</strong> Future work could broaden the social-signal coverage (e.g., re-introducing Twitter/X or TikTok engagement once API access allows it), explore text features from movie overviews and reviews, and evaluate robustness across release years using time-based splits rather than random splits to better simulate real pre-release forecasting.
     </p>
 
     <div class="references">
@@ -529,41 +645,42 @@
         <tr>
           <td>Nithyaa Bala</td>
           <td>
-            Report - Introduction/Background, Problem Definition<br />
-            Presentation - Introduction/Background <br />
+            Final report - Introduction/Background, Problem Definition<br />
+            Presentation - Introduction/Background<br />
             Midterm report - Results and Discussion
           </td>
         </tr>
         <tr>
-          <td>Akansh Bandaru</td>
+          <td>Akanksh Bandaru</td>
           <td>
-            Code: TMDB Dataset Preprocessing, XGBoost Implementation<br />
-            Report - Methods (XGBoost) <br />
-            Midterm report - Methods, XGboost, data preprocessing code
-          </td> 
+            Code: External data collection pipeline (YouTube API + Wikipedia pageviews), VADER sentiment / hype score, augmented-vs-baseline XGBoost evaluation, TMDB 10k upgrade and feature merger<br />
+            Final report - Methods (External Data Collection, NLP Sentiment), Augmented Dataset results<br />
+            Midterm report - Methods, XGBoost, data preprocessing code
+          </td>
         </tr>
         <tr>
           <td>Advait Sepuri</td>
           <td>
-            Report - Methods (Data Preprocessing, ML Models)<br />
-            Contribution Table <br />
+            Final report - Github Pages buildout, Methods (Data Preprocessing, Supervised Models), Model Comparison section, Contribution Table<br />
             Midterm report - K-means visualization, K-means report, Results and Discussion
           </td>
         </tr>
         <tr>
           <td>Aryamann Sheoran</td>
           <td>
-            Report - Results &amp; Discussion<br />
-            Presentation - Results &amp; Discussion <br />
+            Code: XGBoost hyperparameter tuning, three-model comparison notebook, regenerated visualizations<br />
+            Final report - Results &amp; Discussion<br />
+            Presentation - Results &amp; Discussion<br />
             Video Editing<br />
             Midterm report - K-means implementation, README.md, Contribution Table
-           </td>
+          </td>
         </tr>
         <tr>
           <td>Mengping Zhang</td>
           <td>
+            Final report - Github Pages copy edits (intro alignment, figure references, VADER citation), Methods text revisions<br />
             Presentation - Methods (Data Preprocessing, ML Models)<br />
-            Github Repository Initialization <br />
+            Github Repository Initialization<br />
             Midterm report - Methods report, Data Visualization plotly implementation
           </td>
         </tr>
