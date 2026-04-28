@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Box Office Performance Prediction - ML Project Proposal</title>
+    <title>Box Office Performance Prediction - Final Report</title>
     <link
       href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
       rel="stylesheet"
@@ -87,6 +87,13 @@
         font-style: italic;
         margin: 0.5rem 0 1rem;
       }
+      img.report-figure {
+        display: block;
+        margin: 0 auto;
+        width: 100%;
+        max-width: 760px;
+        height: auto;
+      }
       table {
         border-collapse: collapse;
         width: 100%;
@@ -110,7 +117,7 @@
   <body>
     <div class="title-block">
       <h1>Predicting Box Office Performance with Machine Learning</h1>
-      <p>Machine Learning Project Proposal - the team</p>
+      <p>Machine Learning Project Final Report - the team</p>
       <p>
         Members: Nithyaa Bala, Akanksh Bandaru, Advait Sepuri, Aryamann Sheoran,
         Mengping Zhang
@@ -126,7 +133,7 @@
       In this project, we combine movie metadata with social media indicators to predict box office revenue. We use the TMDB 5000 Movie Dataset (Kaggle) which includes features like budget, genres, cast, popularity, and revenue. We augment this with external signals from Google Trends (search interest), Twitter (twee volume and sentiment), Youtube (trailer views and engagement), and Box Office Mojo (historical validation).
     </p>
     <p>
-      The final dataset will include numerical metadata features, engagement metrics, cast/crew data, calendar features, and sentiment-based features. This will allow us to evaluate how pre-release attention and public opinion influence box office revenue.
+      We focus on a reproducible pipeline built on TMDB and credits with engineered metadata features (ex. star power, genres, language, release month). This refinement allows us to run consistent end-to-end experiments and present a clear comparison of multiple supervised models, complemented by an unsupervised analysis via K-means.
     </p>
     <p>
       TMDB Dataset Link:
@@ -177,10 +184,30 @@
       We drop columns that are either non-numeric identifiers (e.g., title, overview, homepage), redundant after feature engineering (e.g., raw cast, crew, keywords JSON fields), or contain too much missing or unstructured information to be useful without NLP processing (e.g., production_companies, spoken_languages). Runtime missing values are imputed with the median.
     </p>
 
-    <h3>2. Supervised Learning: XGBoost Regression</h3>
+    <h3>2. Supervised Learning: Ridge vs Random Forest vs XGBoost</h3>
     
-    <p><strong>2.1 Model Selection Rationale</strong></p>
-    <p>We select XGBoost (Extreme Gradient Boosting) as the primary supervised model for the following reasons:</p>
+    <p>
+      We compare 3 supervised regression models on the same feature set. Ridge Regression serves as a simple linear baseline, while Random Forest captures nonlinear interactions with minimal tuning, and XGBoost provides a strong boosted-tree model with regularization and early stopping.
+    </p>
+
+    <p><strong>2.1 Ridge Regression (Baseline)</strong></p>
+    <ul>
+      <li><strong>Rationale:</strong> Ridge is used as a linear baseline. It provides a lower bound on performance when only additive linear relationships are learned.</li>
+      <li><strong>Model:</strong> <code>sklearn.linear_model.Ridge</code> trained on the same numeric + one-hot feature matrix as the tree models.</li>
+      <li><strong>Hyperparameters:</strong> <code>alpha = 1.0</code> (L2 strength).</li>
+      <li><strong>Behavior:</strong> Ridge can't capture nonlinear effects (ex. diminishing returns of budget) or higher order interactions, so it usually underfits relative to tree ensembles on this dataset.</li>
+    </ul>
+
+    <p><strong>2.2 Random Forest Regression</strong></p>
+    <ul>
+      <li><strong>Rationale:</strong> Random Forests model nonlinearities and interactions while also being robust on sparse indicator features. This improves over linear baselines without  the need for heavy tuning.</li>
+      <li><strong>Model:</strong> <code>sklearn.ensemble.RandomForestRegressor</code>.</li>
+      <li><strong>Hyperparameters:</strong> <code>n_estimators = 300</code>, <code>max_depth = 12</code>, <code>min_samples_leaf = 3</code>, <code>random_state = 42</code>.</li>
+      <li><strong>Tradeoff:</strong> Forests can understand complex patterns with less feature engineering, but may overfit and can be slower/heavier because predictions have to average many trees.</li>
+    </ul>
+    
+    <p><strong>2.3 XGBoost Regression</strong></p>
+    <p>We select XGBoost (Extreme Gradient Boosting) as the primary boosted-tree model for the following reasons:</p>
     <ul>
       <li><strong>Heterogeneous feature handling:</strong> Our feature set mixes continuous variables (budget, popularity, vote count) with many sparse binary indicators (genres, languages, release month). Tree-based ensemble methods handle this mixture natively without requiring additional normalization or scaling, unlike linear models or neural networks.</li>
       <li><strong>Nonlinear interactions:</strong> Revenue prediction is unlikely to be well-described by a linear function of the inputs. For instance, the interaction between genre and release month (an action film released in summer vs. winter) may matter. Decision trees capture such interactions implicitly through their recursive partitioning structure.</li>
@@ -188,7 +215,7 @@
       <li><strong>Built-in early stopping:</strong> With a held-out validation set, training terminates automatically when validation loss stops improving, providing a principled way to select the number of boosting rounds without a separate hyperparameter search.</li>
     </ul>
 
-    <p><strong>2.2 Training Procedure</strong></p>
+    <p><strong>2.4 Training Procedure</strong></p>
     <p>We split the data into three partitions:</p>
     <table>
       <thead>
@@ -261,7 +288,7 @@
       </tbody>
     </table>
 
-    <p><strong>2.3 Evaluation Metrics</strong></p>
+    <p><strong>2.5 Evaluation Metrics</strong></p>
     <p>We report the following metrics on the held-out test set:</p>
     <ul>
       <li><strong>RMSE (log-scale):</strong> Root mean squared error on the log-transformed revenue, which is the scale on which the model is trained.</li>
@@ -360,15 +387,62 @@
       <strong>Ethical considerations</strong> - When we are scraping data, we must comply with the website and owner’s wishes regarding data collection.
     </p>
 
-    <h3>Expected results</h3>
+    <h3>Model Comparison (3 Supervised Models)</h3>
     <p>
-      More refined multi classification models like XGBoost are much more likely to perform better than a simple random forest model or the unsupervised K-means clustering.
+      We evaluate Ridge Regression, Random Forest, and XGBoost on the same train/validation/test split and feature set. Table 1 summarizes the performance of the models.
     </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Train R²</th>
+          <th>Test R²</th>
+          <th>RMSE (log)</th>
+          <th>MAE (log)</th>
+          <th>RMSE (real $M)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ridge Regression</td>
+          <td>0.3994</td>
+          <td>0.4178</td>
+          <td>1.5613</td>
+          <td>1.0478</td>
+          <td>2151.7</td>
+        </tr>
+        <tr>
+          <td>Random Forest</td>
+          <td>0.8604</td>
+          <td>0.6123</td>
+          <td>1.2740</td>
+          <td>0.7788</td>
+          <td>126.1</td>
+        </tr>
+        <tr>
+          <td>XGBoost</td>
+          <td>0.9175</td>
+          <td>0.6107</td>
+          <td>1.2767</td>
+          <td>0.7697</td>
+          <td>130.5</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img class="report-figure" src="images/model_comparison.png" alt="Model comparison: R2 and RMSE">
+      <p><em>Figure 4. Ridge vs Random Forest vs XGBoost (R² and RMSE comparison)</em></p>
+    </div>
+
+    <div style="text-align: center; margin: 2rem 0;">
+      <img class="report-figure" src="images/predicted_vs_actual_comparison.png" alt="Predicted vs actual for three supervised models">
+      <p><em>Figure 5. Predicted vs Actual comparison across the three supervised models</em></p>
+    </div>
+
     <p>
-      Since the data will be cleaned and contain suitable features for appropriately predicting box office numbers, most of the errors that our model makes will be slightly skewed away from true values to adjacent categories.
-    </p>
-    <p>
-      We also predict that combining raw metadata alongside the sentiment analysis from social media will provide much better results than our initial model with simpler features without the NLP input. 
+      <strong>Takeaways:</strong> Ridge Regression underperforms, indicating that purely linear relationships are insufficient for this task. Random Forest and XGBoost both outperform Ridge by capturing nonlinear interactions between budget, popularity, vote signals, and sparse categorical indicators. Random Forest achieves the best test R^2 and lowest real-scale RMSE in this experiment, while XGBoost slightly improves MAE. XGBoost offers additional tuning flexibility, but can be more sensitive to hyperparameters. Random Forest is simpler to train but less compact and can be slower.
     </p>
 
     <h3>Actual Results and Discussion:</h3>
@@ -376,12 +450,12 @@
       We evaluated our first supervised model with XGBoost regression on the cleaned TMDB dataset. The pipeline merged movie metadata, credits data, engineered features (like star power, genre indicators, release month, and language), removed films with 0 budget/0 revenue, and applied log transforms to budget and revenue. The model was trained on the final numeric feature set with a 60/20/20 train/validation/test split with early stopping.
     </p>
     <p>
-      On the test set, the model got an RMSE (log) of 1.2729 and an MAE (log) of 0.7797. It also got a train R² of 0.9023 and a test R² of 0.6131. After converting predictions back to the original scale, the test RMSE was around $135.5 million. Figure 4 shows the skewed distribution of revenue, motivating the use of a log transform. These results show that the model captures a meaningful amount of variation in box office revenue, but prediction is still difficult for many films. Overall, the model performs well on average cases but struggles on extreme high-revenue outliers.
+      On the test set, the model got an RMSE (log) of 1.2729 and an MAE (log) of 0.7797. It also got a train R² of 0.9023 and a test R² of 0.6131. After converting predictions back to the original scale, the test RMSE was around $135.5 million. Figure 6 shows the skewed distribution of revenue, motivating the use of a log transform. Even after transformation, extreme blockbusters remain difficult to predict, which contributes to larger real-scale errors.Overall, the model performs well on average cases but struggles on extreme high-revenue outliers.
     </p>
 
     <div style="text-align: center; margin: 2rem 0;">
-      <img src="images/logrev.png" alt="log revenue distribution">
-      <p><em>Figure 4: Log Revenue vs Number of Movies</em></p>
+      <img class="report-figure" src="images/logrev.png" alt="log revenue distribution">
+      <p><em>Figure 6. Log Revenue vs Number of Movies</em></p>
     </div>
 
     <p>
@@ -392,15 +466,15 @@
     </p>
 
     <div style="text-align: center; margin: 2rem 0;">
-      <img src="images/featuresimportance.png" alt="feature importance" style="display: block; margin: 0 auto; width: 100%; max-width: 700px;">
-      <p><em>Figure 5: Feature Importance</em></p>
+      <img class="report-figure" src="images/featuresimportance.png" alt="feature importance">
+      <p><em>Figure 7. Feature Importance (XGBoost)</em></p>
     </div>
 
     <p>
       K-means clustering reveals weak-to-moderate structure in the dataset, as indicated by low silhouette scores and imbalanced cluster sizes. Incorporating cluster assignments into XGBoost produced mixed results, suggesting that clustering captures coarse structure but does not consistently improve predictive performance.
     </p>
     <p>
-      Overall XGBoost gives a strong first regression baseline. We plan to later add external engagement signals like Google Trends, Twitter sentiment, and YouTube trailer activity and compare with simpler baselines like linear regression and Random Forest.
+      <strong>Next steps:</strong> In the future, we could expand features with external engagement signals like trends and trailer data, explore text features from movie overviews, and evaluate robustness across release years using time splits.
     </p>
 
     <div class="references">
@@ -423,6 +497,15 @@
           in <em>Proc. IEEE/WIC/ACM Int. Conf. Web Intelligence</em>, 2010, pp.
           492-499.
         </li>
+        <li>
+          T. Chen and C. Guestrin, “XGBoost: A Scalable Tree Boosting System,” in <em>Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining</em>, 2016.
+        </li>
+        <li>
+          F. Pedregosa et al., “Scikit-learn: Machine Learning in Python,” <em>JMLR</em>, 12, pp. 2825–2830, 2011.
+        </li>
+        <li>
+          TMDB 5000 Movie Dataset (Kaggle): <a href="https://www.kaggle.com/tmdb/tmdb-movie-metadata" target="_blank">https://www.kaggle.com/tmdb/tmdb-movie-metadata</a>
+        </li>
       </ol>
     </div>
 
@@ -436,7 +519,7 @@
       <thead>
         <tr>
           <th>Name</th>
-          <th>Proposal Contributions</th>
+          <th>Final Contributions</th>
         </tr>
       </thead>
       <tbody>
