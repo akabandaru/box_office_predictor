@@ -31,25 +31,42 @@
         border-bottom: 1px solid #ccc;
       }
       .title-block h1 {
-        font-size: 1.8rem;
-        margin-bottom: 0.4rem;
-        line-height: 1.35;
+        font-size: 2.1rem;
+        font-weight: 700;
+        color: #0d2540;
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
       }
       .title-block p {
         font-size: 0.95rem;
         color: #666;
       }
       h2 {
-        font-size: 1.35rem;
-        margin: 2.5rem 0 0.8rem;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        margin: 2.6rem 0 0.8rem;
+        padding-bottom: 0.35rem;
+        border-bottom: 1px solid #d0d0d0;
       }
       h2.main-section {
-        font-size: 1.65rem;
+        font-size: 1.85rem;
+        color: #0d2540;
+        margin: 3.2rem 0 1.1rem;
+        padding-bottom: 0.45rem;
+        border-bottom: 2px solid #1a5fb4;
       }
       h3 {
-        font-size: 1.05rem;
+        font-size: 1.3rem;
         font-weight: 700;
-        margin: 1.5rem 0 0.5rem;
+        color: #1a1a1a;
+        margin: 2rem 0 0.7rem;
+      }
+      p > strong:only-child {
+        display: inline-block;
+        font-size: 1.08rem;
+        color: #2a2a2a;
+        margin-top: 0.3rem;
       }
       p {
         margin-bottom: 0.9rem;
@@ -97,14 +114,21 @@
       table {
         border-collapse: collapse;
         width: 100%;
-        margin-bottom: 1.5rem;
-        font-size: 0.9rem;
+        margin: 1rem 0 1.6rem;
+        font-size: 0.92rem;
       }
       th,
       td {
-        border: 1px solid black;
-        padding: 8px;
+        border: 1px solid #c8c8c8;
+        padding: 9px 12px;
         text-align: left;
+      }
+      th {
+        background: #f3f5f8;
+        font-weight: 700;
+      }
+      tbody tr:nth-child(even) {
+        background: #fafbfc;
       }
       @media print {
         body {
@@ -352,9 +376,7 @@
     </p>
 
     <h3>5. Unsupervised Learning: K-Means Clustering</h3>
-    <p>
-      <strong>5.1 Overview</strong>
-    </p>
+    <p><strong>5.1 Overview</strong></p>
     <p>
       We apply K-means clustering to the TMDB dataset to uncover latent structure in the feature space. Unlike supervised learning such as XGBoost, K-means groups movies based on similarity without using revenue, which lets us identify natural groupings. We later use these clusters to evaluate how unsupervised structure performs overall on this data.
     </p>
