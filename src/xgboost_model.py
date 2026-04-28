@@ -16,10 +16,6 @@ def train_xgboost(data, target_col="revenue", target_is_log=True, tune=False):
     if X.empty:
         raise ValueError("No numeric cols")
 
-
-    if target_is_log:
-        y = np.log1p(y)
-
     X_train_val, X_test, y_train_val, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
     )
