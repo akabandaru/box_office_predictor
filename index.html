@@ -130,15 +130,15 @@
       Box office revenue prediction has been widely studied using features such as budget, genre, cast, and release timing. Prior research shows that critic reviews, production budgets, and star actors significantly influence financial performance [1]. Both statistical models and neural networks have been used for pre-release forecasting which sometimes frame revenue prediction as a classification task. [2]. Recent work has also shown that social media signals like the number of tweets and online engagement can have a big impact on improving prediction accuracy [3].
     </p>
     <p>
-      In this project, we combine movie metadata with social media indicators to predict box office revenue. We use the TMDB 5000 Movie Dataset (Kaggle) which includes features like budget, genres, cast, popularity, and revenue. We augment this with external pre-release engagement signals from YouTube (trailer comment volume and sentiment via VADER) and Wikipedia (page-view interest around release).
+      In this project, we combine movie metadata with social media indicators to predict box office revenue. We use the TMDB Box Office Dataset for Prediction (Kaggle, ~10k movies with cast, crew, and revenue already merged), which includes features like budget, genres, cast, popularity, and revenue. We augment this with external pre-release engagement signals from YouTube (trailer comment volume and sentiment via VADER) and Wikipedia (page-view interest around release).
     </p>
     <p>
       We focus on a reproducible pipeline built on TMDB and credits with engineered metadata features (ex. star power, genres, language, release month). This refinement allows us to run consistent end-to-end experiments and present a clear comparison of multiple supervised models, complemented by an unsupervised analysis via K-means.
     </p>
     <p>
       TMDB Dataset Link:
-      <a href="https://www.kaggle.com/tmdb/tmdb-movie-metadata" target="_blank"
-        >https://www.kaggle.com/tmdb/tmdb-movie-metadata</a
+      <a href="https://www.kaggle.com/datasets/ashenp/tmdb-box-office-dataset-for-prediction" target="_blank"
+        >https://www.kaggle.com/datasets/ashenp/tmdb-box-office-dataset-for-prediction</a
       ><br />IMDB Data Files:
       <a href="https://datasets.imdbws.com/" target="_blank">https://datasets.imdbws.com/</a>
     </p>
@@ -162,7 +162,7 @@
     <h3>1. Data Preprocessing</h3>
     <p><strong>1.1 Dataset and Merging</strong></p>
     <p>
-      We use the TMDB 5000 Movies dataset, which consists of two CSV files: tmdb_5000_movies.csv (metadata including budget, revenue, genres, and release dates) and tmdb_5000_credits.csv (cast and crew information). The two files are merged on movie ID to form a unified dataset.
+      We use the TMDB Box Office Dataset for Prediction (Kaggle), which provides roughly 10k movies in a single CSV (<code>tmdb_10000_movies.csv</code>) with metadata (budget, revenue, genres, release dates) and credits (cast, crew, director) already merged on movie ID. This is an upgrade from the older TMDB 5000 release used during the proposal stage and roughly doubles the number of usable training rows after cleaning.
     </p>
 
     <p><strong>1.2 Feature Engineering</strong></p>
@@ -623,7 +623,7 @@
           C. J. Hutto and E. Gilbert, “VADER: A Parsimonious Rule-based Model for Sentiment Analysis of Social Media Text,” in <em>Proc. 8th Int. AAAI Conf. Weblogs and Social Media (ICWSM)</em>, 2014.
         </li>
         <li>
-          TMDB 5000 Movie Dataset (Kaggle): <a href="https://www.kaggle.com/tmdb/tmdb-movie-metadata" target="_blank">https://www.kaggle.com/tmdb/tmdb-movie-metadata</a>
+          TMDB Box Office Dataset for Prediction (Kaggle): <a href="https://www.kaggle.com/datasets/ashenp/tmdb-box-office-dataset-for-prediction" target="_blank">https://www.kaggle.com/datasets/ashenp/tmdb-box-office-dataset-for-prediction</a>
         </li>
       </ol>
     </div>
