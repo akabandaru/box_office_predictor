@@ -186,7 +186,7 @@
     <h3>1. Data Preprocessing</h3>
     <p><strong>1.1 Dataset and Merging</strong></p>
     <p>
-      We use two TMDB releases over the project: the original TMDB 5000 release (<code>tmdb_5000_movies.csv</code> + <code>tmdb_5000_credits.csv</code>, merged on movie ID, ~3,229 rows after cleaning) for the K-means analysis (§5) and the standalone baseline XGBoost run reported in <em>Actual Results and Discussion</em>, and the larger TMDB Box Office Dataset for Prediction (Kaggle, ~10k movies in a single CSV with credits already merged) for the three-model comparison (§4 / Model Comparison) and the augmented-vs-baseline experiment. The 10k upgrade was introduced together with the external-data pipeline and was not retroactively applied to the K-means and standalone-XGBoost notebooks, so the numbers in §5 and the standalone baseline still reflect the 5k subset.
+      We use the TMDB Box Office Dataset for Prediction (Kaggle), which provides roughly 10k movies in a single CSV (<code>tmdb_10000_movies.csv</code>) with metadata (budget, revenue, genres, release dates) and credits (cast, crew, director) already merged on movie ID. This is an upgrade from the older TMDB 5000 release used during the proposal stage and roughly doubles the number of usable training rows after cleaning.
     </p>
 
     <p><strong>1.2 Feature Engineering</strong></p>
