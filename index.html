@@ -432,10 +432,10 @@
 
     <h3>Project Goals</h3>
     <p>
-      <strong>Sustainability</strong> - To work towards a suitable sustainability goal, we want to consider more resource-intensive tasks like processing text. We can practice dimensionality reduction, which we may need for sentiment analysis of social media related to the different movies we are predicting.
+      <strong>Sustainability</strong> - For the social-media sentiment step, we deliberately chose VADER, a lightweight rule-based analyzer, over training a neural classifier on a labeled corpus, which would have required significantly more compute and energy. We also bounded the size of crawled external data (top ~100 comments per trailer, a 30-day Wikipedia pageview window) rather than ingesting bulk archives, and parallelized API calls so collection could finish within a small wall-clock budget instead of running for days.
     </p>
     <p>
-      <strong>Ethical considerations</strong> - When we are scraping data, we must comply with the website and owner’s wishes regarding data collection.
+      <strong>Ethical considerations</strong> - When collecting external data, we complied with each provider's terms of service: trailer statistics and comments were retrieved through the official YouTube Data API rather than by unauthorized scraping, Wikimedia requests carried a descriptive User-Agent as required by the Wikimedia REST policy, and we respected published rate limits. Google Trends was dropped from the final pipeline in part because we could not stay within its rate limits without authenticated access.
     </p>
 
     <h3>Model Comparison (3 Supervised Models)</h3>
@@ -496,7 +496,7 @@
       <strong>Takeaways:</strong> Ridge Regression underperforms, indicating that purely linear relationships are insufficient for this task. Random Forest and XGBoost both outperform Ridge by capturing nonlinear interactions between budget, popularity, vote signals, and sparse categorical indicators. Random Forest achieves the best test R^2 and lowest real-scale RMSE in this experiment, while XGBoost slightly improves MAE. XGBoost offers additional tuning flexibility, but can be more sensitive to hyperparameters. Random Forest is simpler to train but less compact and can be slower.
     </p>
 
-    <h3>Actual Results and Discussion:</h3>
+    <h3>Actual Results and Discussion</h3>
     <p>
       We evaluated our first supervised model with XGBoost regression on the cleaned TMDB dataset. The pipeline merged movie metadata, credits data, engineered features (like star power, genre indicators, release month, and language), removed films with 0 budget/0 revenue, and applied log transforms to budget and revenue. The model was trained on the final numeric feature set with a 60/20/20 train/validation/test split with early stopping.
     </p>
