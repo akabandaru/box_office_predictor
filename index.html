@@ -545,33 +545,10 @@
 
     <h3>Augmented Dataset: Does Adding Social Signals Help?</h3>
     <p>
-      To directly test whether the external pre-release signals improve revenue prediction, we train two XGBoost models on the same train/validation/test split: a <strong>baseline</strong> using only TMDB metadata, and an <strong>augmented</strong> version that adds the five external features (<code>trailer_views</code>, <code>trailer_likes</code>, <code>trailer_comment_count</code>, <code>wiki_pre_release_pageviews</code>, <code>hype_sentiment_score</code>). The two models are evaluated on the subset of movies that survived both the TMDB cleaning and the external-data pipeline, so the comparison is apples-to-apples on an identical row set. Numbers in this section are therefore not directly comparable to the earlier baseline run, which used the full TMDB-only sample.
+      To directly test whether the external pre-release signals improve revenue prediction, we train two XGBoost models on the same train/validation/test split: a <strong>baseline</strong> using only TMDB metadata, and an <strong>augmented</strong> version that adds the five external features (<code>trailer_views</code>, <code>trailer_likes</code>, <code>trailer_comment_count</code>, <code>wiki_pre_release_pageviews</code>, <code>hype_sentiment_score</code>). Both models are trained on the same row set — the subset of movies that survived both the TMDB cleaning and the external-data pipeline — so the comparison is apples-to-apples.
     </p>
-
-    <p><strong>Standard comparison (all features available)</strong></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Model</th>
-          <th>Test R²</th>
-          <th>RMSE (real $)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Baseline (TMDB only)</td>
-          <td>0.5396</td>
-          <td>$128.99M</td>
-        </tr>
-        <tr>
-          <td>Augmented (TMDB + Social)</td>
-          <td>0.5553</td>
-          <td>$131.75M</td>
-        </tr>
-      </tbody>
-    </table>
     <p>
-      With all TMDB features available, augmentation yields a small R² gain (+0.0157) but a slightly worse real-scale RMSE. This is the optimistic-but-misleading view: TMDB's <code>vote_count</code>, <code>vote_average</code>, and <code>popularity</code> are accumulated <em>after</em> release, so the baseline is effectively allowed to peek at post-release information when predicting box office revenue. To isolate the contribution of the genuinely pre-release signals we collected, we drop those three leaky features.
+      A naïve comparison on the full feature set is misleading here, because TMDB's <code>vote_count</code>, <code>vote_average</code>, and <code>popularity</code> are accumulated <em>after</em> release. Including them gives the baseline access to post-release information when predicting box office revenue, which masks the contribution of the genuinely pre-release signals we collected. To isolate that contribution, we drop those three leaky features in the comparison below.
     </p>
 
     <p><strong>Strict pre-release comparison (leaky features removed)</strong></p>
@@ -609,7 +586,7 @@
     </p>
 
     <p>
-      K-means clustering reveals weak-to-moderate structure in the dataset, as indicated by low silhouette scores and imbalanced cluster sizes. Incorporating cluster assignments into XGBoost produced mixed results, suggesting that clustering captures coarse structure but does not consistently improve predictive performance.
+      K-means clustering on the augmented dataset settles on K = 2 — essentially separating blockbuster-scale productions (~850 movies) from the rest. Silhouette scores are modest across all K (0.10–0.18) and cluster sizes are imbalanced, so the structure is real but coarse. When we add the cluster id as a feature in XGBoost, it ranks #1 in feature importance but does not move test metrics in either direction, indicating that the cluster id encodes information already captured by budget, vote count, and star power.
     </p>
     <p>
       <strong>Next steps:</strong> Future work could broaden the social-signal coverage (e.g., re-introducing Twitter/X or TikTok engagement once API access allows it), explore text features from movie overviews and reviews, and evaluate robustness across release years using time-based splits rather than random splits to better simulate real pre-release forecasting.
