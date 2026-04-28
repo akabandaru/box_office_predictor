@@ -1,10 +1,9 @@
 import requests
 import datetime
-from pytrends.request import TrendReq
 import time
 
 def get_wikipedia_pageviews(movie_title, release_date):
-    # Fetches the sum of Wikipedia pageviews for a movie in the 30 days prior to its release.
+    # Fetches the sum of Wikipedia pageviews for a movie in the 30 days prior to its release
 
     if not isinstance(release_date, datetime.date):
         if isinstance(release_date, str):
@@ -49,55 +48,11 @@ def get_wikipedia_pageviews(movie_title, release_date):
         return 0
 
 
-def get_google_trends(movie_title, release_date):
-   # Fetches the peak Google Search interest (0-100) for a movie in the 3 months prior to its release.
-
-    if not isinstance(release_date, datetime.date):
-        if isinstance(release_date, str):
-            try:
-                release_date = datetime.datetime.strptime(release_date.split('T')[0], "%Y-%m-%d").date()
-            except ValueError:
-                return 0
-        else:
-            return 0
-            
-    # Calculate 3 months (90 days) prior to release
-    end_date = release_date - datetime.timedelta(days=1)
-    start_date = end_date - datetime.timedelta(days=90)
-    
-    timeframe = f"{start_date.strftime('%Y-%m-%d')} {end_date.strftime('%Y-%m-%d')}"
-    
-    try:
-        # Added this because the Google Trends API heavily rate-limits, so if running on 10k rows, this will need a sleep timer.
-        pytrends = TrendReq(hl='en-US', tz=360, retries=2, backoff_factor=1)
-        
-        query = movie_title[:100] # Prevent overly long query errors
-        
-        # Built payload with a benchmark. By comparing every movie against a moderate baseline term "movie trailer",
-        # the 0-100 score becomes relative to a baseline, making it comparable across the entire dataset
-        benchmark = "movie trailer"
-        pytrends.build_payload([query, benchmark], cat=34, timeframe=timeframe, geo='')
-        data = pytrends.interest_over_time()
-        
-        if not data.empty and query in data.columns:
-            peak_interest = int(data[query].max())
-            # Sleep to prevent rate limit
-            time.sleep(1) 
-            return peak_interest
-            
-        time.sleep(1)
-        return 0
-    except Exception as e:
-        print(f"Error fetching Google Trends for {movie_title}: {e}")
-        time.sleep(5) # Longer backoff if we hit an error
-        return 0
-
 def get_trends_data_for_movie(movie_title, release_date):
-    # Master function returning both Wiki pageviews and Google Trends peak interest
+    # Master function returning Wiki pageviews
     
     return {
-        "wiki_pre_release_pageviews": get_wikipedia_pageviews(movie_title, release_date),
-        "google_trends_peak": get_google_trends(movie_title, release_date)
+        "wiki_pre_release_pageviews": get_wikipedia_pageviews(movie_title, release_date)
     }
 
 # Test code

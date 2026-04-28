@@ -13,28 +13,25 @@ if not API_KEY:
 
 youtube = build('youtube', 'v3', developerKey=API_KEY)
 
-# Searches for a movie trailer and returns the video ID.
+from youtubesearchpython import VideosSearch
+
+# Searches for a movie trailer and returns the video ID
 def search_trailer(movie_title, release_year):
-    # Build a highly specific query to ensure we get the official trailer
+    # Build specific query to get the official trailer
     query = f"{movie_title} official trailer {release_year}"
     try:
-        request = youtube.search().list(
-            part="snippet",
-            q=query,
-            type="video",
-            maxResults=1
-        )
-        response = request.execute()
-        
-        if response['items']:
-            return response['items'][0]['id']['videoId']
+        # Use scraper to get video ID tosave youtube API quota units
+        videosSearch = VideosSearch(query, limit = 1)
+        results = videosSearch.result()
+        if results and results.get('result') and len(results['result']) > 0:
+            return results['result'][0]['id']
         return None
-    except HttpError as e:
-        print(f"HTTP error {e.resp.status} during search: {e.content}")
+    except Exception as e:
+        print(f"Error during search: {e}")
         return None
 
 def get_video_stats(video_id):
-    """Fetches view count, like count, and comment count for a given video ID."""
+    # Fetches view count, like count, and comment count for a given video ID
     try:
         request = youtube.videos().list(
             part="statistics",
@@ -54,8 +51,10 @@ def get_video_stats(video_id):
         print(f"HTTP error {e.resp.status} fetching stats: {e.content}")
         return {"viewCount": 0, "likeCount": 0, "commentCount": 0}
 
-def get_video_comments(video_id, max_results=100):
-    """Fetches the top comments for a given video ID."""
+def get_video_comments(video_id, max_results=100, movie_title=None):
+    # Fetches the top 100 comments for a given video ID
+    # Note: this method does not consider timestamp, and some comments are post-release
+    #       youtube only allows one filter (time or relevance), but most comments are pre-release 
     comments = []
     try:
         request = youtube.commentThreads().list(
@@ -73,18 +72,16 @@ def get_video_comments(video_id, max_results=100):
             
         return comments
     except HttpError as e:
-        # Comments are often disabled for official trailers, so we catch this gracefully
+        # Catch errors when comments are disabled
         if e.resp.status == 403:
-            print(f"Comments are disabled for video {video_id}.")
+            display_name = movie_title if movie_title else video_id
+            print(f"Comments are disabled for: {display_name}")
         else:
             print(f"HTTP error {e.resp.status} fetching comments: {e.content}")
         return []
 
 def get_youtube_data_for_movie(movie_title, release_year):
-    """
-    Master function to get all YouTube features for a movie.
-    Returns a dictionary with views, likes, comment counts, and a list of comment text.
-    """
+    # Calls above funcs and returns dict with views, likes, comment counts, and list of comments
     video_id = search_trailer(movie_title, release_year)
     if not video_id:
         return {
@@ -96,7 +93,7 @@ def get_youtube_data_for_movie(movie_title, release_year):
         }
         
     stats = get_video_stats(video_id)
-    comments = get_video_comments(video_id)
+    comments = get_video_comments(video_id, movie_title=movie_title)
     
     return {
         "trailer_video_id": video_id,
